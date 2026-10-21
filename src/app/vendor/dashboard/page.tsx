@@ -8,7 +8,8 @@ import {
   deleteVendorDemoListing,
   getVendorDemoListings,
   hasVendorDemoListing,
-  type VendorDemoListing,
+  subscribeToVendorDemoListings,
+  type VendorDemoListingsReadResult,
 } from "@/lib/data/vendor-listings";
 import { deleteVendorDemoPhoto } from "@/lib/data/vendor-listing-photos";
 
@@ -28,8 +29,12 @@ const sampleListings = [
 ];
 
 export default function VendorDashboardPage() {
-  const [listings, setListings] = useState<VendorDemoListing[]>(() => []);
-  const [ready, setReady] = useState(false);
+  const [readResult, setReadResult] = useState<VendorDemoListingsReadResult | null>(null);
+  const listings = readResult?.status === "success" ? readResult.listings : [];
+
+  function refreshListings() {
+    setReadResult(getVendorDemoListings());
+  }
   const [removingIds, setRemovingIds] = useState<string[]>([]);
   const removalInProgress = useRef(new Set<string>());
   const [removalFeedback, setRemovalFeedback] = useState<{
@@ -38,26 +43,15 @@ export default function VendorDashboardPage() {
   } | null>(null);
 
   useEffect(() => {
-    const refreshListings = () => {
-      setListings(getVendorDemoListings());
-      setReady(true);
-    };
-
-    // Load browser-local listings after the component mounts.
-    refreshListings();
-
-    window.addEventListener(
-      "scrapmart-demo-listings-updated",
-      refreshListings,
-    );
-    window.addEventListener("storage", refreshListings);
-
+    const unsubscribe = subscribeToVendorDemoListings(refreshListings);
+    let active = true;
+    // Read after mount; avoid updating state after effect cleanup.
+    queueMicrotask(() => {
+      if (active) refreshListings();
+    });
     return () => {
-      window.removeEventListener(
-        "scrapmart-demo-listings-updated",
-        refreshListings,
-      );
-      window.removeEventListener("storage", refreshListings);
+      active = false;
+      unsubscribe();
     };
   }, []);
 
@@ -81,7 +75,7 @@ export default function VendorDashboardPage() {
 
     try {
       if (!hasVendorDemoListing(id)) {
-        setListings(getVendorDemoListings());
+        refreshListings();
         setRemovalFeedback({ error: false, message: "This demo listing is no longer present." });
         return;
       }
@@ -90,12 +84,13 @@ export default function VendorDashboardPage() {
       await deleteVendorDemoPhoto(id);
       phase = "metadata";
       const result = deleteVendorDemoListing(id);
-      setListings(getVendorDemoListings());
+      refreshListings();
 
       if (!result.removed) {
         setRemovalFeedback({ error: false, message: "This demo listing was already unavailable; this operation did not remove its metadata." });
       }
     } catch {
+      refreshListings();
       setRemovalFeedback({
         error: true,
         message: phase === "metadata"
@@ -163,7 +158,7 @@ export default function VendorDashboardPage() {
           <div className="rounded-xl border border-border bg-surface p-5">
             <p className="text-sm text-muted">Your demo listings</p>
             <p className="mt-2 text-3xl font-bold text-text">
-              {ready ? listings.length : "—"}
+              {readResult?.status === "success" ? listings.length : "—"}
             </p>
             <p className="mt-1 text-sm text-muted">
               Saved in this browser
@@ -216,10 +211,30 @@ export default function VendorDashboardPage() {
           )}
 
           <div className="mt-4 overflow-hidden rounded-xl border border-border">
-            {!ready ? (
+            {readResult === null ? (
               <p className="p-5 text-sm text-muted">
                 Loading your demo listings...
               </p>
+            ) : readResult.status === "error" ? (
+              <div className="p-6 text-center">
+                <h3 className="font-semibold text-text">
+                  {readResult.reason === "corrupt-data"
+                    ? "Saved demo listings could not be read"
+                    : "Browser storage is unavailable"}
+                </h3>
+                <p role="alert" className="mt-2 text-sm text-muted">
+                  {readResult.reason === "corrupt-data"
+                    ? "The saved data in this browser is invalid. It has not been changed."
+                    : "Your saved demo listings could not be accessed. Try again when browser storage is available."}
+                </p>
+                <button
+                  type="button"
+                  onClick={refreshListings}
+                  className="mt-4 rounded-md border border-border px-4 py-2 font-medium text-text hover:bg-background"
+                >
+                  Try again
+                </button>
+              </div>
             ) : listings.length === 0 ? (
               <div className="p-6 text-center">
                 <h3 className="font-semibold text-text">

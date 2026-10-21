@@ -3,54 +3,19 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Container } from "@/components/ui/container";
 import { Badge } from "@/components/ui/badge";
 import { ContactVendorForm } from "@/components/marketplace/contact-vendor-form";
 import { ListingPhoto } from "@/components/marketplace/listing-photo";
 import { demoListings, type ScrapListing } from "@/lib/data/listings";
-import type { VendorDemoListing } from "@/lib/data/vendor-listings";
-
-const STORAGE_KEY = "scrapmart-vendor-demo-listings";
-const UPDATE_EVENT = "scrapmart-demo-listings-updated";
-const SERVER_SNAPSHOT = "__scrapmart_server_snapshot__";
-
-function subscribeToVendorListings(onChange: () => void) {
-  window.addEventListener(UPDATE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-
-  return () => {
-    window.removeEventListener(UPDATE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
-
-function getVendorListingsSnapshot(): string {
-  try {
-    return window.localStorage.getItem(STORAGE_KEY) ?? "[]";
-  } catch {
-    return "[]";
-  }
-}
-
-function getServerSnapshot(): string {
-  return SERVER_SNAPSHOT;
-}
-
-function parseVendorListings(snapshot: string): VendorDemoListing[] {
-  try {
-    const parsed: unknown = JSON.parse(snapshot);
-
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-
-    return parsed as VendorDemoListing[];
-  } catch {
-    return [];
-  }
-}
+import {
+  getVendorDemoListings,
+  subscribeToVendorDemoListings,
+  type VendorDemoListing,
+  type VendorDemoListingsReadResult,
+} from "@/lib/data/vendor-listings";
 
 function toScrapListing(listing: VendorDemoListing): ScrapListing {
   return {
@@ -89,30 +54,32 @@ export default function ListingDetailsPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
 
-  const vendorListingsSnapshot = useSyncExternalStore(
-    subscribeToVendorListings,
-    getVendorListingsSnapshot,
-    getServerSnapshot,
-  );
+  const [readResult, setReadResult] = useState<VendorDemoListingsReadResult | null>(null);
 
-  const vendorListings = useMemo(
-    () => parseVendorListings(vendorListingsSnapshot),
-    [vendorListingsSnapshot],
-  );
+  function refreshListings() {
+    setReadResult(getVendorDemoListings());
+  }
 
-  const listing = useMemo(() => {
-    const sampleListing = demoListings.find((item) => item.id === id);
+  useEffect(() => {
+    const unsubscribe = subscribeToVendorDemoListings(refreshListings);
+    let active = true;
+    // Read after mount; avoid updating state after effect cleanup.
+    queueMicrotask(() => {
+      if (active) refreshListings();
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
 
-    if (sampleListing) {
-      return sampleListing;
-    }
-
-    const vendorListing = vendorListings.find((item) => item.id === id);
-
-    return vendorListing ? toScrapListing(vendorListing) : undefined;
-  }, [id, vendorListings]);
-
-  const isLoading = vendorListingsSnapshot === SERVER_SNAPSHOT;
+  const fixtureListing = demoListings.find((item) => item.id === id);
+  const vendorListing = readResult?.status === "success"
+    ? readResult.listings.find((item) => item.id === id)
+    : undefined;
+  const listing = fixtureListing ?? (vendorListing ? toScrapListing(vendorListing) : undefined);
+  const readError = !fixtureListing && readResult?.status === "error" ? readResult : null;
+  const isLoading = !fixtureListing && readResult === null;
 
   if (isLoading) {
     return (
@@ -137,12 +104,28 @@ export default function ListingDetailsPage() {
           <Container>
             <div className="rounded-2xl border border-border bg-white p-8 text-center">
               <h1 className="text-2xl font-bold text-text">
-                Listing not found
+                {readError
+                  ? readError.reason === "corrupt-data"
+                    ? "Saved demo listings could not be read"
+                    : "Browser storage is unavailable"
+                  : "Listing not found"}
               </h1>
-              <p className="mt-3 text-muted">
-                This listing may have been removed or is not available in this
-                browser.
+              <p className="mt-3 text-muted" role={readError ? "alert" : undefined}>
+                {readError
+                  ? readError.reason === "corrupt-data"
+                    ? "The saved data in this browser is invalid. It has not been changed."
+                    : "Your saved demo listings could not be accessed. Try again when browser storage is available."
+                  : "This listing may have been removed or is not available in this browser."}
               </p>
+              {readError && (
+                <button
+                  type="button"
+                  onClick={refreshListings}
+                  className="mt-6 mr-3 rounded-lg border border-border px-5 py-3 font-semibold text-text hover:bg-background"
+                >
+                  Try again
+                </button>
+              )}
               <Link
                 href="/marketplace"
                 className="mt-6 inline-block rounded-lg bg-primary px-5 py-3 font-semibold text-white hover:opacity-90"
@@ -156,9 +139,7 @@ export default function ListingDetailsPage() {
     );
   }
 
-  const isVendorDemoListing = vendorListings.some(
-    (item) => item.id === listing.id,
-  );
+  const isVendorDemoListing = !fixtureListing && Boolean(vendorListing);
 
   const vendorSlug = makeVendorSlug(listing.vendorName);
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(listing.location)}`;

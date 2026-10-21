@@ -13,6 +13,11 @@ export type VendorDemoListing = {
   createdAt: string;
 };
 
+export type VendorDemoListingsReadResult =
+  | { status: "success"; listings: VendorDemoListing[] }
+  | { status: "error"; reason: "corrupt-data" | "storage-unavailable" };
+
+const UPDATE_EVENT = "scrapmart-demo-listings-updated";
 const STORAGE_KEY = "scrapmart-vendor-demo-listings";
 
 function isVendorDemoListing(value: unknown): value is VendorDemoListing {
@@ -35,13 +40,7 @@ function isVendorDemoListing(value: unknown): value is VendorDemoListing {
   );
 }
 
-function readVendorDemoListingsStrict(): VendorDemoListing[] {
-  if (typeof window === "undefined") {
-    throw new Error("Browser listing storage is unavailable.");
-  }
-
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-
+function parseVendorDemoListings(stored: string | null): VendorDemoListing[] {
   if (stored === null) {
     return [];
   }
@@ -63,12 +62,44 @@ function readVendorDemoListingsStrict(): VendorDemoListing[] {
   return parsed;
 }
 
-export function getVendorDemoListings(): VendorDemoListing[] {
+export function getVendorDemoListings(): VendorDemoListingsReadResult {
+  let stored: string | null;
   try {
-    return readVendorDemoListingsStrict();
+    if (typeof window === "undefined") {
+      return { status: "error", reason: "storage-unavailable" };
+    }
+    stored = window.localStorage.getItem(STORAGE_KEY);
   } catch {
-    return [];
+    return { status: "error", reason: "storage-unavailable" };
   }
+
+  try {
+    return { status: "success", listings: parseVendorDemoListings(stored) };
+  } catch {
+    return { status: "error", reason: "corrupt-data" };
+  }
+}
+
+function readVendorDemoListingsStrict(): VendorDemoListing[] {
+  const result = getVendorDemoListings();
+  if (result.status === "error") {
+    throw new Error(
+      result.reason === "corrupt-data"
+        ? "Saved demo listings contain invalid data."
+        : "Browser listing storage is unavailable.",
+    );
+  }
+  return result.listings;
+}
+
+export function subscribeToVendorDemoListings(onChange: () => void): () => void {
+  window.addEventListener(UPDATE_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+
+  return () => {
+    window.removeEventListener(UPDATE_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
 }
 
 export function hasVendorDemoListing(id: string): boolean {
@@ -77,7 +108,7 @@ export function hasVendorDemoListing(id: string): boolean {
 
 function notifyListingsUpdated(): void {
   try {
-    window.dispatchEvent(new Event("scrapmart-demo-listings-updated"));
+    window.dispatchEvent(new Event(UPDATE_EVENT));
   } catch {
     // Metadata is committed. Notification failure must not trigger photo rollback.
   }
