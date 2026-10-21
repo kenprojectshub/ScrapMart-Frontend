@@ -4,10 +4,10 @@ import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ListingPhoto } from "@/components/marketplace/listing-photo";
-import type { ScrapListing } from "@/lib/data/listings";
+import type { DemoListingView } from "@/lib/data/demo-listing-views";
 
 type ListingCardProps = {
-  listing: ScrapListing;
+  listing: DemoListingView;
   variant?: "default" | "marketplace";
 };
 
@@ -103,10 +103,6 @@ export function ListingCard({ listing, variant = "default" }: ListingCardProps) 
               <span className="text-sm text-text">
                 {listing.vendorName}
               </span>
-
-              {listing.verifiedVendor && (
-                <Badge variant="success">Verified vendor</Badge>
-              )}
             </div>
 
             <p className="mt-2 text-xs text-muted">

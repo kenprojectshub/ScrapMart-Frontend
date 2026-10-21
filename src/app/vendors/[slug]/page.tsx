@@ -5,11 +5,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { ListingCard } from "@/components/marketplace/listing-card";
 import { Container } from "@/components/ui/container";
 import { Badge } from "@/components/ui/badge";
-import { demoListings } from "@/lib/data/listings";
-
-function makeVendorSlug(name: string) {
-  return name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-}
+import { getDemoVendorProfile } from "@/lib/data/demo-listing-views";
 
 type VendorProfilePageProps = {
   params: Promise<{ slug: string }>;
@@ -20,17 +16,14 @@ export default async function VendorProfilePage({
 }: VendorProfilePageProps) {
   const { slug } = await params;
 
-  const vendorListings = demoListings.filter(
-    (listing) => makeVendorSlug(listing.vendorName) === slug,
-  );
+  const vendor = getDemoVendorProfile(slug);
 
-  if (vendorListings.length === 0) {
+  if (!vendor) {
     notFound();
   }
 
-  const vendor = vendorListings[0];
+  const vendorListings = vendor.listings;
   const activeListings = vendorListings.length;
-  const verified = vendorListings.some((listing) => listing.verifiedVendor);
 
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(vendor.location)}`;
 
@@ -62,11 +55,7 @@ export default async function VendorProfilePage({
                 </h1>
 
                 <div className="mt-2">
-                  {verified ? (
-                    <Badge variant="success">Verified vendor</Badge>
-                  ) : (
-                    <Badge>Not verified</Badge>
-                  )}
+                  <Badge>Demo vendor profile</Badge>
                 </div>
 
                 <p className="mt-3 text-sm text-muted">
@@ -74,14 +63,12 @@ export default async function VendorProfilePage({
                 </p>
 
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-                  Vendor profile and listings for buyers to explore before
-                  making contact. Verification status is shown based on the
-                  current demo listing data.
+                  This is a demo vendor profile. Real vendor verification is not connected.
                 </p>
 
                 <div className="mt-5 flex flex-wrap gap-3">
                   <Link
-                    href={`/listings/${vendor.id}`}
+                    href={`/listings/${vendor.contactListingId}`}
                     className="rounded-lg bg-primary px-4 py-3 text-center text-sm font-semibold text-white hover:opacity-90"
                   >
                     Contact vendor
@@ -109,9 +96,9 @@ export default async function VendorProfilePage({
             </div>
 
             <div className="rounded-xl border border-border bg-white p-5">
-              <p className="text-sm text-muted">Vendor status</p>
+              <p className="text-sm text-muted">Verification</p>
               <p className="mt-2 text-lg font-bold text-text">
-                {verified ? "Verified" : "Not verified"}
+                Not connected
               </p>
             </div>
 

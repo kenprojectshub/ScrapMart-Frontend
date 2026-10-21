@@ -20,7 +20,7 @@ export function SiteHeader({ variant = "default" }: SiteHeaderProps) {
     return (
       <>
         <div className="bg-[#064d31] px-4 py-2 text-center text-xs font-bold leading-4 text-white">
-          PAY ON DELIVERY · Shop safely with verified vendors
+          PAY ON DELIVERY · Never pay before receiving your item
         </div>
         <header className="border-b border-[#dce4df] bg-white">
           <div className="mx-auto flex w-full max-w-[1536px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6 lg:px-8">

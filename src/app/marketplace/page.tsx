@@ -8,7 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ListingCard } from "@/components/marketplace/listing-card";
 import { Container } from "@/components/ui/container";
-import { demoListings } from "@/lib/data/listings";
+import { getDemoMarketplaceListings } from "@/lib/data/demo-listing-views";
 
 // Presentation/discovery labels do not extend the canonical filter taxonomy.
 // New category photographs: Pexels License (https://www.pexels.com/license/).
@@ -26,7 +26,7 @@ const discoveryCategories = [
   { label: "Other", image: "/images/category-other.jpg", placeholder: "···" }, // https://www.pexels.com/photo/abstract-still-life-of-industrial-scrap-metal-30789632/
 ];
 
-const allListings = demoListings;
+const allListings = getDemoMarketplaceListings();
 const categories = Array.from(
   new Set(allListings.map((listing) => listing.category)),
 ).sort();

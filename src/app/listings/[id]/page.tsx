@@ -9,30 +9,15 @@ import { Container } from "@/components/ui/container";
 import { Badge } from "@/components/ui/badge";
 import { ContactVendorForm } from "@/components/marketplace/contact-vendor-form";
 import { ListingPhoto } from "@/components/marketplace/listing-photo";
-import { demoListings, type ScrapListing } from "@/lib/data/listings";
+import {
+  makeDemoVendorSlug,
+  resolveDemoListingDetail,
+} from "@/lib/data/demo-listing-views";
 import {
   getVendorDemoListings,
   subscribeToVendorDemoListings,
-  type VendorDemoListing,
   type VendorDemoListingsReadResult,
 } from "@/lib/data/vendor-listings";
-
-function toScrapListing(listing: VendorDemoListing): ScrapListing {
-  return {
-    id: listing.id,
-    title: listing.title,
-    category: listing.category,
-    price: listing.price,
-    unit: listing.unit,
-    condition: listing.condition,
-    location: listing.location,
-    vendorName: listing.vendorName?.trim() || "Your Demo Shop",
-    verifiedVendor: false,
-    quantity: `${listing.quantity} ${listing.unit}${listing.quantity === 1 ? "" : "s"}`,
-    description: listing.description,
-    createdAt: listing.createdAt,
-  };
-}
 
 function formatPrice(price: number) {
   return new Intl.NumberFormat("en-NG", {
@@ -40,14 +25,6 @@ function formatPrice(price: number) {
     currency: "NGN",
     maximumFractionDigits: 0,
   }).format(price);
-}
-
-function makeVendorSlug(name: string) {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 }
 
 export default function ListingDetailsPage() {
@@ -73,13 +50,10 @@ export default function ListingDetailsPage() {
     };
   }, []);
 
-  const fixtureListing = demoListings.find((item) => item.id === id);
-  const vendorListing = readResult?.status === "success"
-    ? readResult.listings.find((item) => item.id === id)
-    : undefined;
-  const listing = fixtureListing ?? (vendorListing ? toScrapListing(vendorListing) : undefined);
-  const readError = !fixtureListing && readResult?.status === "error" ? readResult : null;
-  const isLoading = !fixtureListing && readResult === null;
+  const detail = resolveDemoListingDetail(id, readResult);
+  const listing = detail.status === "found" ? detail.listing : undefined;
+  const readError = detail.status === "error" ? detail : null;
+  const isLoading = detail.status === "loading";
 
   if (isLoading) {
     return (
@@ -139,9 +113,9 @@ export default function ListingDetailsPage() {
     );
   }
 
-  const isVendorDemoListing = !fixtureListing && Boolean(vendorListing);
+  const isVendorDemoListing = listing.source === "browser-demo";
 
-  const vendorSlug = makeVendorSlug(listing.vendorName);
+  const vendorSlug = makeDemoVendorSlug(listing.vendorName);
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(listing.location)}`;
 
   return (
@@ -170,11 +144,7 @@ export default function ListingDetailsPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge>{listing.category}</Badge>
                   <Badge>{listing.condition}</Badge>
-                  {listing.verifiedVendor ? (
-                    <Badge variant="success">Verified vendor</Badge>
-                  ) : (
-                    <Badge>Not verified</Badge>
-                  )}
+                  <Badge>Verification not connected</Badge>
                   {isVendorDemoListing && <Badge>Browser demo listing</Badge>}
                 </div>
 
@@ -243,11 +213,7 @@ export default function ListingDetailsPage() {
                 </p>
 
                 <div className="mt-3">
-                  {listing.verifiedVendor ? (
-                    <Badge variant="success">Verified vendor</Badge>
-                  ) : (
-                    <Badge>Not verified</Badge>
-                  )}
+                  <Badge>Verification not connected</Badge>
                 </div>
 
                 {isVendorDemoListing ? (
