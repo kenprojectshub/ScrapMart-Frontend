@@ -433,7 +433,7 @@ function VendorDraftsSection() {
     <section aria-labelledby="demo-drafts-title" className="mt-10">
       <h2 id="demo-drafts-title" className="text-xl font-bold text-text">Browser-demo drafts</h2>
       <p className="mt-1 text-sm text-muted">
-        Drafts are saved only in this browser and are not published. Editing is not available yet.
+        Drafts are saved only in this browser and are not published.
       </p>
       <p className="mt-3 text-sm text-muted">
         Your demo drafts: <span className="font-semibold text-text">{readResult?.status === "success" ? drafts.length : "—"}</span>
@@ -472,6 +472,10 @@ function VendorDraftsSection() {
               ))}
             </dl>
             {draft.photoName && <p className="break-words text-xs text-muted">Selected photo: {draft.photoName}</p>}
+            <Link href={`/vendor/listings/drafts/${encodeURIComponent(draft.id)}/edit`}
+              className="mr-3 inline-flex rounded-md border border-border px-3 py-2 text-sm font-medium text-primary hover:bg-background">
+              Continue editing
+            </Link>
             <button type="button" onClick={() => handleRemove(draft.id, draft.values.title.trim() || "Untitled draft")}
               disabled={removingIds.includes(draft.id)} aria-busy={removingIds.includes(draft.id)}
               className="rounded-md border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">

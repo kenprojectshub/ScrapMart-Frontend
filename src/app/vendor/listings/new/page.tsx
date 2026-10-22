@@ -131,7 +131,7 @@ export default function NewVendorListingPage() {
             </h2>
             <p className="mt-2 leading-6 text-muted">
               {submitted === "draft" ? (
-                <>Your draft has been saved only in this browser. It has not been published to the public marketplace. Editing/resuming is not available yet.</>
+                <>Your draft has been saved only in this browser. It has not been published to the public marketplace. You can continue editing this draft from the vendor dashboard.</>
               ) : (
                 <>Your listing has been saved in this browser for demonstration.
                 It has not been uploaded to the ScrapMart backend or published

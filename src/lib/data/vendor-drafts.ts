@@ -101,3 +101,57 @@ export function subscribeToVendorDemoDrafts(onChange: () => void): () => void {
     window.removeEventListener("storage", onChange);
   };
 }
+
+export type VendorDemoDraftLookupResult =
+  | { status: "found"; draft: VendorDemoDraft }
+  | { status: "not-found" }
+  | Extract<VendorDemoDraftsReadResult, { status: "error" }>;
+
+export function getVendorDemoDraft(id: string): VendorDemoDraftLookupResult {
+  const result = getVendorDemoDrafts();
+  if (result.status === "error") return result;
+  const draft = result.drafts.find((entry) => entry.id === id);
+  return draft ? { status: "found", draft } : { status: "not-found" };
+}
+
+export type VendorDemoDraftUpdateResult =
+  | { status: "updated"; draft: VendorDemoDraft }
+  | { status: "not-found" }
+  | { status: "conflict" }
+  | { status: "error"; reason: "corrupt-data" | "storage-unavailable" | "invalid-input" | "write-failed" };
+
+// Compare approved content, not JSON property order or unrelated stored properties.
+function matchesBaseline(current: VendorDemoDraft, expected: VendorDemoDraft): boolean {
+  const fields = ["vendorName", "title", "description", "category", "condition", "price", "quantity", "unit", "location"] as const;
+  return current.id === expected.id && current.schemaVersion === expected.schemaVersion &&
+    current.status === expected.status && current.createdAt === expected.createdAt &&
+    current.photoName === expected.photoName &&
+    fields.every((field) => current.values[field] === expected.values[field]);
+}
+
+export function updateVendorDemoDraft(
+  id: string,
+  values: VendorListingFormValues,
+  expectedDraft: VendorDemoDraft,
+): VendorDemoDraftUpdateResult {
+  const input = vendorDemoDraftValuesSchema.safeParse(values);
+  if (!input.success || !isDraft(expectedDraft) || expectedDraft.id !== id) {
+    return { status: "error", reason: "invalid-input" };
+  }
+  const result = getVendorDemoDrafts();
+  if (result.status === "error") return result;
+  const index = result.drafts.findIndex((draft) => draft.id === id);
+  if (index === -1) return { status: "not-found" };
+  const current = result.drafts[index];
+  if (!matchesBaseline(current, expectedDraft)) return { status: "conflict" };
+
+  const updated = { ...current, values: { ...current.values, ...input.data } };
+  const drafts = result.drafts.map((draft, position) => position === index ? updated : draft);
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(drafts));
+  } catch {
+    return { status: "error", reason: "write-failed" };
+  }
+  notifyDraftsUpdated();
+  return { status: "updated", draft: updated };
+}

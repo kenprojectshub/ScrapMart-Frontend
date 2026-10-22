@@ -13,12 +13,22 @@ import {
   type ValidatedVendorDemoListingInput,
 } from "@/lib/validations/vendor-listing";
 
-type VendorListingFormProps = {
-  onSubmit(values: ValidatedVendorDemoListingInput, photo: File | null): Promise<void>;
-  onSaveDraft(values: VendorListingFormValues, photo: File | null): Promise<void>;
-};
+type VendorListingFormProps = { initialValues?: VendorListingFormValues } & (
+  | {
+      mode?: "create";
+      onSubmit(values: ValidatedVendorDemoListingInput, photo: File | null): Promise<void>;
+      onSaveDraft(values: VendorListingFormValues, photo: File | null): Promise<void>;
+    }
+  | {
+      mode: "draft-edit";
+      savedPhotoName: string;
+      onSaveDraft(values: VendorListingFormValues): Promise<void>;
+    }
+);
 
-export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormProps) {
+export function VendorListingForm(props: VendorListingFormProps) {
+  const { initialValues } = props;
+  const isDraftEdit = props.mode === "draft-edit";
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const photoName = photoFile?.name ?? "";
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -68,7 +78,7 @@ export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormPr
       location: String(formData.get("location") ?? ""),
     };
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    const isDraft = submitter?.getAttribute("data-save-intent") === "draft";
+    const isDraft = isDraftEdit || submitter?.getAttribute("data-save-intent") === "draft";
     const draftResult = isDraft ? vendorDemoDraftValuesSchema.safeParse(values) : null;
     const completeResult = isDraft ? null : vendorDemoCreateSchema.safeParse(values);
     const result = draftResult ?? completeResult!;
@@ -82,9 +92,10 @@ export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormPr
     setIsSaving(true);
     try {
       if (draftResult?.success) {
-        await onSaveDraft(draftResult.data, photoFile);
-      } else if (completeResult?.success) {
-        await onSubmit(completeResult.data, photoFile);
+        if (props.mode === "draft-edit") await props.onSaveDraft(draftResult.data);
+        else await props.onSaveDraft(draftResult.data, photoFile);
+      } else if (completeResult?.success && props.mode !== "draft-edit") {
+        await props.onSubmit(completeResult.data, photoFile);
       }
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "The listing could not be saved in this browser. Please try again.");
@@ -97,6 +108,7 @@ export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormPr
   return (
     <form
       onSubmit={handleSubmit}
+      noValidate={isDraftEdit || undefined}
       className="mt-8 space-y-6 rounded-xl border border-border bg-surface p-5 sm:p-7"
     >
       <div>
@@ -109,6 +121,7 @@ export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormPr
         <input
           id="vendorName"
           name="vendorName"
+          defaultValue={initialValues?.vendorName}
           required
           minLength={2}
           maxLength={100}
@@ -130,6 +143,7 @@ export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormPr
         <input
           id="title"
           name="title"
+          defaultValue={initialValues?.title}
           required
           minLength={3}
           maxLength={100}
@@ -150,10 +164,10 @@ export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormPr
             id="category"
             name="category"
             required
-            defaultValue=""
+            defaultValue={initialValues?.category ?? ""}
             className="w-full rounded-md border border-border bg-background px-3 py-3 text-text outline-none focus:ring-2 focus:ring-primary"
           >
-            <option value="" disabled>
+            <option value="" disabled={!isDraftEdit}>
               Select a category
             </option>
             {VENDOR_DEMO_CATEGORIES.map((value) => (
@@ -175,10 +189,10 @@ export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormPr
             id="condition"
             name="condition"
             required
-            defaultValue=""
+            defaultValue={initialValues?.condition ?? ""}
             className="w-full rounded-md border border-border bg-background px-3 py-3 text-text outline-none focus:ring-2 focus:ring-primary"
           >
-            <option value="" disabled>
+            <option value="" disabled={!isDraftEdit}>
               Select condition
             </option>
             {VENDOR_DEMO_CONDITIONS.map((value) => (
@@ -200,6 +214,7 @@ export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormPr
         <textarea
           id="description"
           name="description"
+          defaultValue={initialValues?.description}
           required
           minLength={10}
           maxLength={2000}
@@ -220,7 +235,9 @@ export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormPr
           <input
             id="price"
             name="price"
-            type="number"
+            defaultValue={initialValues?.price}
+            type={isDraftEdit ? "text" : "number"}
+            inputMode={isDraftEdit ? "decimal" : undefined}
             required
             min="0.01"
             step="0.01"
@@ -240,9 +257,10 @@ export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormPr
             id="unit"
             name="unit"
             required
-            defaultValue="kg"
+            defaultValue={initialValues?.unit ?? "kg"}
             className="w-full rounded-md border border-border bg-background px-3 py-3 text-text outline-none focus:ring-2 focus:ring-primary"
           >
+            {isDraftEdit && <option value="">Not entered</option>}
             {VENDOR_DEMO_UNITS.map((value) => (
               <option key={value} value={value}>
                 {VENDOR_DEMO_OPTION_LABELS[value] ?? value}
@@ -263,7 +281,9 @@ export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormPr
           <input
             id="quantity"
             name="quantity"
-            type="number"
+            defaultValue={initialValues?.quantity}
+            type={isDraftEdit ? "text" : "number"}
+            inputMode={isDraftEdit ? "decimal" : undefined}
             required
             min="0.01"
             step="any"
@@ -282,6 +302,7 @@ export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormPr
           <input
             id="location"
             name="location"
+            defaultValue={initialValues?.location}
             required
             minLength={2}
             maxLength={150}
@@ -291,41 +312,51 @@ export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormPr
         </div>
       </div>
 
-      <div>
-        <label
-          htmlFor="photo"
-          className="mb-2 block text-sm font-semibold text-text"
-        >
-          Material photo (optional)
-        </label>
-        <input
-          id="photo"
-          name="photo"
-          type="file"
-          accept="image/*"
-          onChange={(event) =>
-            handlePhotoChange(event.currentTarget.files?.[0])
-          }
-          className="block w-full rounded-md border border-border bg-background px-3 py-3 text-sm text-text file:mr-4 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:font-medium file:text-white"
-        />
+      {props.mode === "draft-edit" ? (
+        <div className="rounded-lg border border-border bg-background p-4 text-sm text-muted">
+          {props.savedPhotoName ? (
+            <><p className="break-words">Saved photo: {props.savedPhotoName}</p><p className="mt-1">Photos are retained unchanged while editing this draft.</p></>
+          ) : (
+            <><p>No saved photo.</p><p className="mt-1">Adding photos while editing is not available yet.</p></>
+          )}
+        </div>
+      ) : (
+        <div>
+          <label
+            htmlFor="photo"
+            className="mb-2 block text-sm font-semibold text-text"
+          >
+            Material photo (optional)
+          </label>
+          <input
+            id="photo"
+            name="photo"
+            type="file"
+            accept="image/*"
+            onChange={(event) =>
+              handlePhotoChange(event.currentTarget.files?.[0])
+            }
+            className="block w-full rounded-md border border-border bg-background px-3 py-3 text-sm text-text file:mr-4 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:font-medium file:text-white"
+          />
 
-        {previewUrl && (
-          <div className="mt-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={previewUrl}
-              alt="Preview of the selected scrap material"
-              className="max-h-64 w-full rounded-lg border border-border object-contain"
-            />
-          </div>
-        )}
+          {previewUrl && (
+            <div className="mt-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={previewUrl}
+                alt="Preview of the selected scrap material"
+                className="max-h-64 w-full rounded-lg border border-border object-contain"
+              />
+            </div>
+          )}
 
-        <p className="mt-2 text-xs text-muted">
-          {photoName
-            ? `Selected file: ${photoName}`
-            : "Choose an image up to 5 MB. The image is stored in this browser for the prototype."}
-        </p>
-      </div>
+          <p className="mt-2 text-xs text-muted">
+            {photoName
+              ? `Selected file: ${photoName}`
+              : "Choose an image up to 5 MB. The image is stored in this browser for the prototype."}
+          </p>
+        </div>
+      )}
 
       {errorMessage && (
         <p
@@ -345,30 +376,38 @@ export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormPr
       </div>
 
       <p className="text-xs leading-5 text-muted">
-        * Required fields. Listings are saved only in this browser
-        until backend integration is implemented.
+        {isDraftEdit ? "Draft fields may be incomplete. Changes are saved only in this browser and are not published." : "* Required fields. Listings are saved only in this browser until backend integration is implemented."}
       </p>
 
-      <p className="text-xs leading-5 text-muted">
-        A draft can be incomplete and is saved only in this browser. Draft editing is not available yet.
-      </p>
+      {!isDraftEdit && <p className="text-xs leading-5 text-muted">
+        A draft can be incomplete and is saved only in this browser. You can continue editing from the vendor dashboard.
+      </p>}
 
-      <button
-        type="submit"
-        disabled={isSaving}
-        className="inline-flex w-full items-center justify-center rounded-md bg-primary px-5 py-3 font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-      >
-        {isSaving && saveIntent === "complete" ? "Saving listing..." : "Save demo listing"}
-      </button>
-      <button
-        type="submit"
-        formNoValidate
-        data-save-intent="draft"
-        disabled={isSaving}
-        className="inline-flex w-full items-center justify-center rounded-md border border-border px-5 py-3 font-semibold text-text hover:bg-background disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-      >
-        {isSaving && saveIntent === "draft" ? "Saving draft..." : "Save draft"}
-      </button>
+      {isDraftEdit ? (
+        <button type="submit" formNoValidate disabled={isSaving}
+          className="inline-flex w-full items-center justify-center rounded-md bg-primary px-5 py-3 font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+          {isSaving ? "Saving draft changes..." : "Save draft changes"}
+        </button>
+      ) : (
+        <>
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="inline-flex w-full items-center justify-center rounded-md bg-primary px-5 py-3 font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+          >
+            {isSaving && saveIntent === "complete" ? "Saving listing..." : "Save demo listing"}
+          </button>
+          <button
+            type="submit"
+            formNoValidate
+            data-save-intent="draft"
+            disabled={isSaving}
+            className="inline-flex w-full items-center justify-center rounded-md border border-border px-5 py-3 font-semibold text-text hover:bg-background disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+          >
+            {isSaving && saveIntent === "draft" ? "Saving draft..." : "Save draft"}
+          </button>
+        </>
+      )}
     </form>
   );
 }
