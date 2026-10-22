@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { VendorListingForm } from "@/components/forms/vendor-listing-form";
 import { vendorDemoDraftValuesSchema, type VendorListingFormValues, type ValidatedVendorDemoListingInput } from "@/lib/validations/vendor-listing";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -15,6 +15,11 @@ import {
 
 export default function NewVendorListingPage() {
   const [submitted, setSubmitted] = useState<"complete" | "draft" | null>(null);
+  const successHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (submitted) successHeading.current?.focus();
+  }, [submitted]);
 
   async function handleCreate(values: ValidatedVendorDemoListingInput, photo: File | null): Promise<void> {
     let listingId: string | undefined;
@@ -120,16 +125,15 @@ export default function NewVendorListingPage() {
 
         {submitted ? (
           <section
-            aria-live="polite"
             className="mt-8 rounded-xl border border-border bg-surface p-6"
           >
             <div className="text-3xl" aria-hidden="true">
               ✓
             </div>
-            <h2 className="mt-3 text-xl font-bold text-text">
+            <h2 ref={successHeading} tabIndex={-1} aria-describedby="vendor-listing-success-message" className="mt-3 text-xl font-bold text-text">
               {submitted === "draft" ? "Demo draft saved" : "Demo listing saved"}
             </h2>
-            <p className="mt-2 leading-6 text-muted">
+            <p id="vendor-listing-success-message" className="mt-2 leading-6 text-muted">
               {submitted === "draft" ? (
                 <>Your draft has been saved only in this browser. It has not been published to the public marketplace. You can continue editing this draft from the vendor dashboard.</>
               ) : (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   VENDOR_DEMO_CATEGORIES,
   VENDOR_DEMO_CONDITIONS,
@@ -13,7 +13,11 @@ import {
   type ValidatedVendorDemoListingInput,
 } from "@/lib/validations/vendor-listing";
 
-type VendorListingFormProps = { initialValues?: VendorListingFormValues } & (
+type VendorListingFormProps = {
+  initialValues?: VendorListingFormValues;
+  submissionFeedback?: ReactNode;
+  onValuesChange?(): void;
+} & (
   | {
       mode?: "create";
       onSubmit(values: ValidatedVendorDemoListingInput, photo: File | null): Promise<void>;
@@ -36,6 +40,27 @@ export function VendorListingForm(props: VendorListingFormProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [saveIntent, setSaveIntent] = useState<"complete" | "draft">("complete");
   const submissionInProgress = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const feedbackId = useId();
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof VendorListingFormValues, string>>>({});
+  const [focusRequest, setFocusRequest] = useState<{ field: string } | null>(null);
+
+  useEffect(() => {
+    if (!focusRequest) return;
+    const control = formRef.current?.elements.namedItem(focusRequest.field);
+    if (control && "focus" in control && typeof control.focus === "function") control.focus();
+  }, [focusRequest]);
+
+  function handleValuesChange(event: FormEvent<HTMLFormElement>) {
+    props.onValuesChange?.();
+    const field = (event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).name as keyof VendorListingFormValues;
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  }
 
   useEffect(() => {
     return () => {
@@ -63,34 +88,45 @@ export function VendorListingForm(props: VendorListingFormProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submissionInProgress.current) return;
-    setErrorMessage("");
-
-    const formData = new FormData(event.currentTarget);
-    const values: VendorListingFormValues = {
-      vendorName: String(formData.get("vendorName") ?? ""),
-      title: String(formData.get("title") ?? ""),
-      category: String(formData.get("category") ?? ""),
-      condition: String(formData.get("condition") ?? ""),
-      description: String(formData.get("description") ?? ""),
-      price: String(formData.get("price") ?? ""),
-      unit: String(formData.get("unit") ?? ""),
-      quantity: String(formData.get("quantity") ?? ""),
-      location: String(formData.get("location") ?? ""),
-    };
-    const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    const isDraft = isDraftEdit || submitter?.getAttribute("data-save-intent") === "draft";
-    const draftResult = isDraft ? vendorDemoDraftValuesSchema.safeParse(values) : null;
-    const completeResult = isDraft ? null : vendorDemoCreateSchema.safeParse(values);
-    const result = draftResult ?? completeResult!;
-    if (!result.success) {
-      setErrorMessage(result.error.issues[0].message);
-      return;
-    }
-
     submissionInProgress.current = true;
-    setSaveIntent(isDraft ? "draft" : "complete");
     setIsSaving(true);
+    setErrorMessage("");
+    setFieldErrors({});
     try {
+      const formData = new FormData(event.currentTarget);
+      const values: VendorListingFormValues = {
+        vendorName: String(formData.get("vendorName") ?? ""),
+        title: String(formData.get("title") ?? ""),
+        category: String(formData.get("category") ?? ""),
+        condition: String(formData.get("condition") ?? ""),
+        description: String(formData.get("description") ?? ""),
+        price: String(formData.get("price") ?? ""),
+        unit: String(formData.get("unit") ?? ""),
+        quantity: String(formData.get("quantity") ?? ""),
+        location: String(formData.get("location") ?? ""),
+      };
+      const submitter = (event.nativeEvent as SubmitEvent).submitter;
+      const isDraft = isDraftEdit || submitter?.getAttribute("data-save-intent") === "draft";
+      const draftResult = isDraft ? vendorDemoDraftValuesSchema.safeParse(values) : null;
+      const completeResult = isDraft ? null : vendorDemoCreateSchema.safeParse(values);
+      const result = draftResult ?? completeResult!;
+      if (!result.success) {
+        const errors: Partial<Record<keyof VendorListingFormValues, string>> = {};
+        let firstField: string | undefined;
+        for (const issue of result.error.issues) {
+          const field = issue.path[0] as keyof VendorListingFormValues;
+          if (field in values) {
+            errors[field] ??= issue.message;
+            firstField ??= field;
+          }
+        }
+        setFieldErrors(errors);
+        if (firstField) setFocusRequest({ field: firstField });
+        else setErrorMessage(result.error.issues[0].message);
+        return;
+      }
+
+      setSaveIntent(isDraft ? "draft" : "complete");
       if (draftResult?.success) {
         if (props.mode === "draft-edit") await props.onSaveDraft(draftResult.data);
         else await props.onSaveDraft(draftResult.data, photoFile);
@@ -107,7 +143,10 @@ export function VendorListingForm(props: VendorListingFormProps) {
 
   return (
     <form
+      ref={formRef}
       onSubmit={handleSubmit}
+      onChange={handleValuesChange}
+      aria-busy={isSaving}
       noValidate={isDraftEdit || undefined}
       className="mt-8 space-y-6 rounded-xl border border-border bg-surface p-5 sm:p-7"
     >
@@ -121,6 +160,8 @@ export function VendorListingForm(props: VendorListingFormProps) {
         <input
           id="vendorName"
           name="vendorName"
+          aria-invalid={fieldErrors.vendorName ? true : undefined}
+          aria-describedby={fieldErrors.vendorName ? `${feedbackId}-vendorName-error` : undefined}
           defaultValue={initialValues?.vendorName}
           required
           minLength={2}
@@ -143,6 +184,8 @@ export function VendorListingForm(props: VendorListingFormProps) {
         <input
           id="title"
           name="title"
+          aria-invalid={fieldErrors.title ? true : undefined}
+          aria-describedby={fieldErrors.title ? `${feedbackId}-title-error` : undefined}
           defaultValue={initialValues?.title}
           required
           minLength={3}
@@ -163,6 +206,8 @@ export function VendorListingForm(props: VendorListingFormProps) {
           <select
             id="category"
             name="category"
+            aria-invalid={fieldErrors.category ? true : undefined}
+            aria-describedby={fieldErrors.category ? `${feedbackId}-category-error` : undefined}
             required
             defaultValue={initialValues?.category ?? ""}
             className="w-full rounded-md border border-border bg-background px-3 py-3 text-text outline-none focus:ring-2 focus:ring-primary"
@@ -188,6 +233,8 @@ export function VendorListingForm(props: VendorListingFormProps) {
           <select
             id="condition"
             name="condition"
+            aria-invalid={fieldErrors.condition ? true : undefined}
+            aria-describedby={fieldErrors.condition ? `${feedbackId}-condition-error` : undefined}
             required
             defaultValue={initialValues?.condition ?? ""}
             className="w-full rounded-md border border-border bg-background px-3 py-3 text-text outline-none focus:ring-2 focus:ring-primary"
@@ -214,6 +261,8 @@ export function VendorListingForm(props: VendorListingFormProps) {
         <textarea
           id="description"
           name="description"
+          aria-invalid={fieldErrors.description ? true : undefined}
+          aria-describedby={fieldErrors.description ? `${feedbackId}-description-error` : undefined}
           defaultValue={initialValues?.description}
           required
           minLength={10}
@@ -235,6 +284,8 @@ export function VendorListingForm(props: VendorListingFormProps) {
           <input
             id="price"
             name="price"
+            aria-invalid={fieldErrors.price ? true : undefined}
+            aria-describedby={fieldErrors.price ? `${feedbackId}-price-error` : undefined}
             defaultValue={initialValues?.price}
             type={isDraftEdit ? "text" : "number"}
             inputMode={isDraftEdit ? "decimal" : undefined}
@@ -256,6 +307,8 @@ export function VendorListingForm(props: VendorListingFormProps) {
           <select
             id="unit"
             name="unit"
+            aria-invalid={fieldErrors.unit ? true : undefined}
+            aria-describedby={fieldErrors.unit ? `${feedbackId}-unit-error` : undefined}
             required
             defaultValue={initialValues?.unit ?? "kg"}
             className="w-full rounded-md border border-border bg-background px-3 py-3 text-text outline-none focus:ring-2 focus:ring-primary"
@@ -281,6 +334,8 @@ export function VendorListingForm(props: VendorListingFormProps) {
           <input
             id="quantity"
             name="quantity"
+            aria-invalid={fieldErrors.quantity ? true : undefined}
+            aria-describedby={fieldErrors.quantity ? `${feedbackId}-quantity-error` : undefined}
             defaultValue={initialValues?.quantity}
             type={isDraftEdit ? "text" : "number"}
             inputMode={isDraftEdit ? "decimal" : undefined}
@@ -302,6 +357,8 @@ export function VendorListingForm(props: VendorListingFormProps) {
           <input
             id="location"
             name="location"
+            aria-invalid={fieldErrors.location ? true : undefined}
+            aria-describedby={fieldErrors.location ? `${feedbackId}-location-error` : undefined}
             defaultValue={initialValues?.location}
             required
             minLength={2}
@@ -358,15 +415,6 @@ export function VendorListingForm(props: VendorListingFormProps) {
         </div>
       )}
 
-      {errorMessage && (
-        <p
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-        >
-          {errorMessage}
-        </p>
-      )}
-
       <div className="rounded-lg border border-border bg-background p-4">
         <p className="text-sm font-semibold text-text">Payment policy</p>
         <p className="mt-1 text-sm leading-6 text-muted">
@@ -382,6 +430,18 @@ export function VendorListingForm(props: VendorListingFormProps) {
       {!isDraftEdit && <p className="text-xs leading-5 text-muted">
         A draft can be incomplete and is saved only in this browser. You can continue editing from the vendor dashboard.
       </p>}
+
+      <div className="space-y-3">
+        {(errorMessage || Object.keys(fieldErrors).length > 0) && (
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            {errorMessage && <p>{errorMessage}</p>}
+            {Object.entries(fieldErrors).map(([field, message]) => (
+              <p key={field} id={`${feedbackId}-${field}-error`}>{message}</p>
+            ))}
+          </div>
+        )}
+        {props.submissionFeedback}
+      </div>
 
       {isDraftEdit ? (
         <button type="submit" formNoValidate disabled={isSaving}

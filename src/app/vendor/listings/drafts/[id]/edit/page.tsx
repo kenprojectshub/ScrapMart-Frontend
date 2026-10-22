@@ -79,17 +79,22 @@ function DraftEditor({ id }: { id: string }) {
         {lookup === null ? (
           <p role="status" className="mt-8 text-muted">Loading demo draft…</p>
         ) : lookup.status === "found" ? (
-          <>
-            {saveState === "saved" && <p role="status" className="mt-6 rounded-lg border border-border bg-surface p-3 text-sm text-text">Draft changes saved in this browser. Not published.</p>}
-            {saveState === "conflict" && (
-              <button type="button" onClick={reloadSavedDraft}
-                className="mt-6 rounded-md border border-border px-4 py-2 font-medium text-text hover:bg-background">
-                Reload saved draft
-              </button>
-            )}
-            <VendorListingForm key={formGeneration} mode="draft-edit" initialValues={lookup.draft.values}
-              savedPhotoName={lookup.draft.photoName} onSaveDraft={handleSave} />
-          </>
+          <VendorListingForm key={formGeneration} mode="draft-edit" initialValues={lookup.draft.values}
+            savedPhotoName={lookup.draft.photoName} onSaveDraft={handleSave}
+            onValuesChange={() => setSaveState((current) => current === "saved" ? "idle" : current)}
+            submissionFeedback={
+              <>
+                <p role="status" aria-live="polite" aria-atomic="true" className={saveState === "saved" ? "rounded-lg border border-border bg-surface p-3 text-sm text-text" : "sr-only"}>
+                  {saveState === "saved" ? "Draft changes saved in this browser. Not published." : ""}
+                </p>
+                {saveState === "conflict" && (
+                  <button type="button" onClick={reloadSavedDraft}
+                    className="rounded-md border border-border px-4 py-2 font-medium text-text hover:bg-background">
+                    Reload saved draft
+                  </button>
+                )}
+              </>
+            } />
         ) : (
           <section className="mt-8 rounded-xl border border-border bg-surface p-6">
             <h2 className="text-xl font-semibold text-text">
