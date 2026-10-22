@@ -4,8 +4,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { VendorListingForm } from "@/components/forms/vendor-listing-form";
-import type { ValidatedVendorDemoListingInput } from "@/lib/validations/vendor-listing";
+import { vendorDemoDraftValuesSchema, type VendorListingFormValues, type ValidatedVendorDemoListingInput } from "@/lib/validations/vendor-listing";
 import { SiteHeader } from "@/components/layout/site-header";
+import { saveVendorDemoDraft } from "@/lib/data/vendor-drafts";
 import { saveVendorDemoListing } from "@/lib/data/vendor-listings";
 import {
   deleteVendorDemoPhoto,
@@ -13,7 +14,7 @@ import {
 } from "@/lib/data/vendor-listing-photos";
 
 export default function NewVendorListingPage() {
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState<"complete" | "draft" | null>(null);
 
   async function handleCreate(values: ValidatedVendorDemoListingInput, photo: File | null): Promise<void> {
     let listingId: string | undefined;
@@ -33,7 +34,7 @@ export default function NewVendorListingPage() {
         createdAt: new Date().toISOString(),
       });
       metadataCommitted = true;
-      setSubmitted(true);
+      setSubmitted("complete");
     } catch {
       if (metadataCommitted) {
         throw new Error("The demo listing was saved, but the view could not update. Please check your dashboard.");
@@ -53,6 +54,44 @@ export default function NewVendorListingPage() {
             ? "The photo could not be saved in this browser. The listing was not saved. Please try again."
             : "The listing could not be saved in this browser. Please try again.",
       );
+    }
+  }
+
+  async function handleSaveDraft(values: VendorListingFormValues, photo: File | null): Promise<void> {
+    const result = vendorDemoDraftValuesSchema.safeParse(values);
+    if (!result.success) throw new Error(result.error.issues[0].message);
+    let draftId: string | undefined;
+    let photoCommitted = false;
+    let metadataCommitted = false;
+    try {
+      draftId = `draft-${crypto.randomUUID()}`;
+      if (photo) {
+        await saveVendorDemoPhoto(draftId, photo);
+        photoCommitted = true;
+      }
+      saveVendorDemoDraft({
+        schemaVersion: 1,
+        status: "draft",
+        id: draftId,
+        createdAt: new Date().toISOString(),
+        values: result.data,
+        photoName: photo?.name ?? "",
+      });
+      metadataCommitted = true;
+      setSubmitted("draft");
+    } catch {
+      if (metadataCommitted) throw new Error("The demo draft was saved, but the view could not update. Please check your dashboard.");
+      if (photoCommitted && draftId) {
+        try {
+          await deleteVendorDemoPhoto(draftId);
+        } catch {
+          throw new Error("The draft could not be saved, and its photo could not be cleaned up. A photo may remain in browser storage.");
+        }
+        throw new Error("The draft could not be saved. Its photo was cleaned up. Please try again.");
+      }
+      throw new Error(draftId && photo
+        ? "The photo could not be saved in this browser. The draft was not saved. Please try again."
+        : "The draft could not be saved in this browser. Please try again.");
     }
   }
 
@@ -88,18 +127,22 @@ export default function NewVendorListingPage() {
               ✓
             </div>
             <h2 className="mt-3 text-xl font-bold text-text">
-              Demo listing saved
+              {submitted === "draft" ? "Demo draft saved" : "Demo listing saved"}
             </h2>
             <p className="mt-2 leading-6 text-muted">
-              Your listing has been saved in this browser for demonstration.
-              It has not been uploaded to the ScrapMart backend or published
-              to the public marketplace.
+              {submitted === "draft" ? (
+                <>Your draft has been saved only in this browser. It has not been published to the public marketplace. Editing/resuming is not available yet.</>
+              ) : (
+                <>Your listing has been saved in this browser for demonstration.
+                It has not been uploaded to the ScrapMart backend or published
+                to the public marketplace.</>
+              )}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={() => {
-                  setSubmitted(false);
+                  setSubmitted(null);
                 }}
                 className="rounded-md bg-primary px-4 py-2 font-medium text-white transition-colors hover:bg-primary-hover"
               >
@@ -114,7 +157,7 @@ export default function NewVendorListingPage() {
             </div>
           </section>
         ) : (
-          <VendorListingForm onSubmit={handleCreate} />
+          <VendorListingForm onSubmit={handleCreate} onSaveDraft={handleSaveDraft} />
         )}
       </main>
     </>

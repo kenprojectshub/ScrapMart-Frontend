@@ -7,6 +7,7 @@ import {
   VENDOR_DEMO_UNITS,
   VENDOR_DEMO_OPTION_LABELS,
   vendorDemoCreateSchema,
+  vendorDemoDraftValuesSchema,
   getVendorDemoPhotoError,
   type VendorListingFormValues,
   type ValidatedVendorDemoListingInput,
@@ -14,14 +15,16 @@ import {
 
 type VendorListingFormProps = {
   onSubmit(values: ValidatedVendorDemoListingInput, photo: File | null): Promise<void>;
+  onSaveDraft(values: VendorListingFormValues, photo: File | null): Promise<void>;
 };
 
-export function VendorListingForm({ onSubmit }: VendorListingFormProps) {
+export function VendorListingForm({ onSubmit, onSaveDraft }: VendorListingFormProps) {
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const photoName = photoFile?.name ?? "";
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [saveIntent, setSaveIntent] = useState<"complete" | "draft">("complete");
   const submissionInProgress = useRef(false);
 
   useEffect(() => {
@@ -64,16 +67,25 @@ export function VendorListingForm({ onSubmit }: VendorListingFormProps) {
       quantity: String(formData.get("quantity") ?? ""),
       location: String(formData.get("location") ?? ""),
     };
-    const result = vendorDemoCreateSchema.safeParse(values);
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const isDraft = submitter?.getAttribute("data-save-intent") === "draft";
+    const draftResult = isDraft ? vendorDemoDraftValuesSchema.safeParse(values) : null;
+    const completeResult = isDraft ? null : vendorDemoCreateSchema.safeParse(values);
+    const result = draftResult ?? completeResult!;
     if (!result.success) {
       setErrorMessage(result.error.issues[0].message);
       return;
     }
 
     submissionInProgress.current = true;
+    setSaveIntent(isDraft ? "draft" : "complete");
     setIsSaving(true);
     try {
-      await onSubmit(result.data, photoFile);
+      if (draftResult?.success) {
+        await onSaveDraft(draftResult.data, photoFile);
+      } else if (completeResult?.success) {
+        await onSubmit(completeResult.data, photoFile);
+      }
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "The listing could not be saved in this browser. Please try again.");
     } finally {
@@ -337,12 +349,25 @@ export function VendorListingForm({ onSubmit }: VendorListingFormProps) {
         until backend integration is implemented.
       </p>
 
+      <p className="text-xs leading-5 text-muted">
+        A draft can be incomplete and is saved only in this browser. Draft editing is not available yet.
+      </p>
+
       <button
         type="submit"
         disabled={isSaving}
         className="inline-flex w-full items-center justify-center rounded-md bg-primary px-5 py-3 font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
       >
-        {isSaving ? "Saving listing..." : "Save demo listing"}
+        {isSaving && saveIntent === "complete" ? "Saving listing..." : "Save demo listing"}
+      </button>
+      <button
+        type="submit"
+        formNoValidate
+        data-save-intent="draft"
+        disabled={isSaving}
+        className="inline-flex w-full items-center justify-center rounded-md border border-border px-5 py-3 font-semibold text-text hover:bg-background disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+      >
+        {isSaving && saveIntent === "draft" ? "Saving draft..." : "Save draft"}
       </button>
     </form>
   );

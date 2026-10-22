@@ -47,3 +47,16 @@ export function getVendorDemoPhotoError(photo: Pick<File, "type" | "size">): str
   const result = vendorDemoPhotoSchema.safeParse(photo);
   return result.success ? null : result.error.issues[0].message;
 }
+
+// Incomplete browser-demo work: retain strings exactly, with no numeric coercion.
+export const vendorDemoDraftValuesSchema = z.object({
+  vendorName: z.string().max(100),
+  title: z.string().max(100),
+  description: z.string().max(2000),
+  category: z.union([z.literal(""), z.enum(VENDOR_DEMO_CATEGORIES)]),
+  condition: z.union([z.literal(""), z.enum(VENDOR_DEMO_CONDITIONS)]),
+  price: z.string(),
+  quantity: z.string(),
+  unit: z.union([z.literal(""), z.enum(VENDOR_DEMO_UNITS)]),
+  location: z.string().max(150),
+});

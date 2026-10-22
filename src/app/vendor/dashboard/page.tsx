@@ -13,6 +13,13 @@ import {
 } from "@/lib/data/vendor-listings";
 import { deleteVendorDemoPhoto } from "@/lib/data/vendor-listing-photos";
 
+import {
+  getVendorDemoDrafts,
+  deleteVendorDemoDraft,
+  subscribeToVendorDemoDrafts,
+  type VendorDemoDraftsReadResult,
+} from "@/lib/data/vendor-drafts";
+
 const sampleListings = [
   {
     title: "Clean Aluminium Scrap",
@@ -189,7 +196,7 @@ export default function VendorDashboardPage() {
                 Your demo listings
               </h2>
               <p className="mt-1 text-sm text-muted">
-                Listings created here are stored only in this browser.
+                Listings created here are stored only in this browser and are not published to the public marketplace.
               </p>
             </div>
 
@@ -294,6 +301,8 @@ export default function VendorDashboardPage() {
           </div>
         </section>
 
+        <VendorDraftsSection />
+
         <section className="mt-8">
           <h2 className="text-xl font-bold text-text">
             Example marketplace listings
@@ -340,5 +349,137 @@ export default function VendorDashboardPage() {
         </section>
       </main>
     </>
+  );
+}
+
+// Draft state and failures are deliberately independent of complete demo listings.
+function VendorDraftsSection() {
+  const [readResult, setReadResult] = useState<VendorDemoDraftsReadResult | null>(null);
+  const [removingIds, setRemovingIds] = useState<string[]>([]);
+  const removalInProgress = useRef(new Set<string>());
+  const [feedback, setFeedback] = useState<{ error: boolean; message: string } | null>(null);
+
+  function refreshDrafts() {
+    setReadResult(getVendorDemoDrafts());
+  }
+
+  useEffect(() => {
+    const unsubscribe = subscribeToVendorDemoDrafts(refreshDrafts);
+    let active = true;
+    queueMicrotask(() => {
+      if (active) refreshDrafts();
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  async function handleRemove(id: string, title: string) {
+    if (removalInProgress.current.has(id)) return;
+    if (!window.confirm(`Remove "${title}" from this browser's demo drafts?`)) return;
+    removalInProgress.current.add(id);
+    setRemovingIds((current) => [...current, id]);
+    setFeedback(null);
+    let phase: "read" | "photo" | "metadata" = "read";
+    let photoDeleted = false;
+    try {
+      const current = getVendorDemoDrafts();
+      if (current.status === "error") throw new Error("Drafts could not be read.");
+      const draft = current.drafts.find((entry) => entry.id === id);
+      if (!draft) {
+        setFeedback({ error: false, message: "This demo draft is no longer present." });
+        return;
+      }
+      if (draft.photoName) {
+        phase = "photo";
+        await deleteVendorDemoPhoto(id);
+        photoDeleted = true;
+      }
+      phase = "metadata";
+      const result = deleteVendorDemoDraft(id);
+      setFeedback({ error: false, message: result.removed
+        ? "Demo draft removed from this browser."
+        : "This demo draft was already unavailable; this operation did not remove its metadata." });
+    } catch {
+      setFeedback({ error: true, message: phase === "read"
+        ? "Saved demo drafts could not be read. Removal was not started. Please retry."
+        : phase === "photo"
+          ? "Draft removal could not be completed because photo cleanup failed. Draft metadata was not removed. Please retry."
+          : photoDeleted
+            ? "Photo cleanup completed, but draft metadata removal could not be completed or confirmed. Please retry."
+            : "Draft metadata removal could not be completed or confirmed. Please retry." });
+    } finally {
+      refreshDrafts();
+      removalInProgress.current.delete(id);
+      setRemovingIds((current) => current.filter((entry) => entry !== id));
+    }
+  }
+
+  const drafts = readResult?.status === "success" ? readResult.drafts : [];
+  const fieldLabels = [
+    ["vendorName", "Shop / vendor name"],
+    ["title", "Title input"],
+    ["description", "Description"],
+    ["category", "Category"],
+    ["condition", "Condition"],
+    ["price", "Price input (NGN)"],
+    ["quantity", "Quantity input"],
+    ["unit", "Unit"],
+    ["location", "Location"],
+  ] as const;
+
+  return (
+    <section aria-labelledby="demo-drafts-title" className="mt-10">
+      <h2 id="demo-drafts-title" className="text-xl font-bold text-text">Browser-demo drafts</h2>
+      <p className="mt-1 text-sm text-muted">
+        Drafts are saved only in this browser and are not published. Editing is not available yet.
+      </p>
+      <p className="mt-3 text-sm text-muted">
+        Your demo drafts: <span className="font-semibold text-text">{readResult?.status === "success" ? drafts.length : "—"}</span>
+      </p>
+      {feedback && (
+        <p role={feedback.error ? "alert" : "status"} className="mt-4 rounded-lg border border-border bg-surface p-3 text-sm text-text">
+          {feedback.message}
+        </p>
+      )}
+      <div className="mt-4 overflow-hidden rounded-xl border border-border">
+        {readResult === null ? (
+          <p role="status" className="p-5 text-sm text-muted">Loading your demo drafts...</p>
+        ) : readResult.status === "error" ? (
+          <div className="p-6 text-center">
+            <h3 className="font-semibold text-text">{readResult.reason === "corrupt-data" ? "Saved demo drafts could not be read" : "Browser draft storage is unavailable"}</h3>
+            <p role="alert" className="mt-2 text-sm text-muted">
+              {readResult.reason === "corrupt-data"
+                ? "The saved draft data in this browser is invalid. It has not been changed."
+                : "Your saved demo drafts could not be accessed. Try again when browser storage is available."}
+            </p>
+            <button type="button" onClick={refreshDrafts} className="mt-4 rounded-md border border-border px-4 py-2 font-medium text-text hover:bg-background">Try again</button>
+          </div>
+        ) : drafts.length === 0 ? (
+          <p className="p-6 text-center text-sm text-muted">No demo drafts saved yet.</p>
+        ) : drafts.map((draft) => (
+          <article key={draft.id} className="space-y-3 border-b border-border p-4 last:border-b-0">
+            <span className="inline-flex rounded-full bg-background px-3 py-1 text-xs text-muted">Draft · Browser only</span>
+            <h3 className="break-words font-semibold text-text">{draft.values.title.trim() ? draft.values.title : "Untitled draft"}</h3>
+            <p className="text-xs text-muted">Created: <time dateTime={draft.createdAt}>{draft.createdAt.slice(0, 10)}</time></p>
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              {fieldLabels.map(([field, label]) => (
+                <div key={field} className="min-w-0">
+                  <dt className="text-muted">{label}</dt>
+                  <dd className="whitespace-pre-wrap break-words text-text">{draft.values[field].trim() ? draft.values[field] : "Not entered"}</dd>
+                </div>
+              ))}
+            </dl>
+            {draft.photoName && <p className="break-words text-xs text-muted">Selected photo: {draft.photoName}</p>}
+            <button type="button" onClick={() => handleRemove(draft.id, draft.values.title.trim() || "Untitled draft")}
+              disabled={removingIds.includes(draft.id)} aria-busy={removingIds.includes(draft.id)}
+              className="rounded-md border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">
+              {removingIds.includes(draft.id) ? "Removing..." : "Remove"}
+            </button>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
