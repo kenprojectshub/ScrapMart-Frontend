@@ -9,6 +9,11 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { ListingCard } from "@/components/marketplace/listing-card";
 import { Container } from "@/components/ui/container";
 import { getDemoMarketplaceListings } from "@/lib/data/demo-listing-views";
+import {
+  getDemoMarketplaceFilterOptions,
+  queryDemoMarketplaceListings,
+  type DemoMarketplaceSort,
+} from "@/lib/data/demo-marketplace-query";
 
 // Presentation/discovery labels do not extend the canonical filter taxonomy.
 // New category photographs: Pexels License (https://www.pexels.com/license/).
@@ -27,9 +32,7 @@ const discoveryCategories = [
 ];
 
 const allListings = getDemoMarketplaceListings();
-const categories = Array.from(
-  new Set(allListings.map((listing) => listing.category)),
-).sort();
+const { categories, locations, conditions } = getDemoMarketplaceFilterOptions(allListings);
 
 export default function MarketplacePage() {
   return (
@@ -74,69 +77,15 @@ function MarketplaceContent({ initialCategory }: { initialCategory: string }) {
   const [maxPrice, setMaxPrice] = useState("");
   const [sortOption, setSortOption] = useState("newest");
 
-  const locations = Array.from(
-    new Set(allListings.map((listing) => listing.location)),
-  ).sort();
-
-  const conditions = Array.from(
-    new Set(allListings.map((listing) => listing.condition)),
-  ).sort();
-
-  const filteredListings = allListings
-    .filter((listing) => {
-      const query = searchQuery.trim().toLowerCase();
-
-      const matchesSearch =
-        !query ||
-        [
-          listing.title,
-          listing.description,
-          listing.category,
-          listing.location,
-          listing.vendorName,
-        ].some((value) => value.toLowerCase().includes(query));
-
-      const matchesCategory =
-        selectedCategory === "All" ||
-        listing.category === selectedCategory;
-
-      const matchesLocation =
-        selectedLocation === "All" ||
-        listing.location === selectedLocation;
-
-      const matchesCondition =
-        selectedCondition === "All" ||
-        listing.condition === selectedCondition;
-
-      const matchesMinPrice =
-        minPrice === "" || listing.price >= Number(minPrice);
-
-      const matchesMaxPrice =
-        maxPrice === "" || listing.price <= Number(maxPrice);
-
-      return (
-        matchesSearch &&
-        matchesCategory &&
-        matchesLocation &&
-        matchesCondition &&
-        matchesMinPrice &&
-        matchesMaxPrice
-      );
-    })
-    .sort((a, b) => {
-      if (sortOption === "price-low") {
-        return a.price - b.price;
-      }
-
-      if (sortOption === "price-high") {
-        return b.price - a.price;
-      }
-
-      return (
-        new Date(b.createdAt).getTime() -
-        new Date(a.createdAt).getTime()
-      );
-    });
+  const filteredListings = queryDemoMarketplaceListings(allListings, {
+    search: searchQuery,
+    category: selectedCategory,
+    location: selectedLocation,
+    condition: selectedCondition,
+    minPrice,
+    maxPrice,
+    sort: sortOption as DemoMarketplaceSort,
+  });
 
   function clearFilters() {
     setSearchQuery("");
