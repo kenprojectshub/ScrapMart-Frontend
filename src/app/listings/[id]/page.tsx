@@ -123,6 +123,8 @@ export default function ListingDetailsPage() {
     Electronics: "/images/category-electronics.jpg",
   } as Record<string, string>)[listing.category];
 
+  const staticImageSrc = listing.imageSrc || categoryIllustration;
+
   const vendorSlug = makeDemoVendorSlug(listing.vendorName);
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(listing.location)}`;
 
@@ -148,8 +150,8 @@ export default function ListingDetailsPage() {
               </div>
 
               <div className="detail-listing-media">
-                {categoryIllustration ? (
-                  <Image src={categoryIllustration} alt={`${listing.category} category illustration; not a photo of this item`}
+                {staticImageSrc ? (
+                  <Image src={staticImageSrc} alt={listing.imageSrc ? listing.title : `${listing.category} category illustration; not a photo of this item`}
                     fill loading="eager" sizes="(min-width: 1680px) 1000px, (min-width: 1280px) calc(100vw - 650px), (min-width: 1000px) 60vw, 100vw" className="object-cover" />
                 ) : (
                   <div className="detail-media-fallback" aria-label={`${listing.category} category illustration; not a photo of this item`}>
@@ -161,7 +163,9 @@ export default function ListingDetailsPage() {
                 )}
                 <ListingPhoto listingId={listing.id} category={listing.category} title={listing.title}
                   className="detail-photo-layer" />
-                <p className="detail-media-caption">Category illustration · not a photo of this item</p>
+                {!listing.imageSrc && (
+                  <p className="detail-media-caption">Category illustration · not a photo of this item</p>
+                )}
               </div>
 
               <section className="detail-panel detail-information" aria-labelledby="material-details-title">

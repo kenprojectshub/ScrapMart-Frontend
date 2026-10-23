@@ -2,6 +2,7 @@
 export type ScrapListing = {
   id: string;
   title: string;
+  imageSrc?: string;
   category: string;
   price: number;
   unit: string;
@@ -18,6 +19,7 @@ export const demoListings: ScrapListing[] = [
   {
     id: "listing-001",
     title: "Clean Aluminium Scrap",
+    imageSrc: "/images/listings/clean-aluminium-scrap.jpg",
     category: "Metals",
     price: 3200,
     unit: "kg",
@@ -46,6 +48,7 @@ export const demoListings: ScrapListing[] = [
   {
     id: "listing-003",
     title: "Copper Wire Offcuts",
+    imageSrc: "/images/listings/copper-wire-offcuts.jpg",
     category: "Metals",
     price: 8500,
     unit: "kg",
@@ -60,6 +63,7 @@ export const demoListings: ScrapListing[] = [
   {
     id: "listing-004",
     title: "Used Cardboard Bundles",
+    imageSrc: "/images/listings/used-cardboard-bundles.jpg",
     category: "Paper",
     price: 300,
     unit: "kg",

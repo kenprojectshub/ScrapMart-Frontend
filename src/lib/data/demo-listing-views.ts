@@ -8,6 +8,7 @@ import type {
 export type DemoListingView = {
   id: string;
   title: string;
+  imageSrc?: string;
   category: string;
   price: number;
   unit: string;
@@ -39,6 +40,7 @@ export function getDemoMarketplaceListings(): DemoListingView[] {
   return demoListings.map((listing) => ({
     id: listing.id,
     title: listing.title,
+    imageSrc: listing.imageSrc,
     category: listing.category,
     price: listing.price,
     unit: listing.unit,

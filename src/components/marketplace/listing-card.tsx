@@ -20,6 +20,8 @@ export function ListingCard({ listing, variant = "default" }: ListingCardProps) 
       Electronics: "/images/category-electronics.jpg",
     } as Record<string, string>)[listing.category];
 
+    const staticImageSrc = listing.imageSrc || categoryIllustration;
+
     // Calendar dates avoid a clock-dependent relative label and timezone shifts.
     const calendarDate = listing.createdAt.slice(0, 10);
     const dateLabel = new Intl.DateTimeFormat("en-GB", {
@@ -31,12 +33,12 @@ export function ListingCard({ listing, variant = "default" }: ListingCardProps) 
         <Link href={`/listings/${listing.id}`} aria-label={`View ${listing.title}`}
           className="flex h-full flex-col rounded-[22px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#087b40]">
           <div className="marketplace-listing-image relative aspect-[4/3] shrink-0 overflow-hidden border-b border-[#dce4df] bg-[linear-gradient(145deg,#edf2ef,#e2ebe5)]">
-            {categoryIllustration && (
-              <Image src={categoryIllustration} alt={`${listing.category} category illustration; not a photo of this item`} fill sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 25vw" className="object-cover" />
+            {staticImageSrc && (
+              <Image src={staticImageSrc} alt={listing.imageSrc ? listing.title : `${listing.category} category illustration; not a photo of this item`} fill sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 25vw" className="object-cover" />
             )}
             <ListingPhoto listingId={listing.id} category={listing.category} title={listing.title}
-              className={`peer aspect-[4/3] w-full ${categoryIllustration ? "[&>div]:hidden" : ""}`} />
-            {categoryIllustration && (
+              className={`peer aspect-[4/3] w-full ${staticImageSrc ? "[&>div]:hidden" : ""}`} />
+            {!listing.imageSrc && categoryIllustration && (
               <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-medium text-[#15221b] shadow-sm peer-has-[img]:hidden">Category illustration · demo listing</span>
             )}
           </div>
@@ -70,12 +72,17 @@ export function ListingCard({ listing, variant = "default" }: ListingCardProps) 
         className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         aria-label={`View ${listing.title}`}
       >
-        <ListingPhoto
-          listingId={listing.id}
-          category={listing.category}
-          title={listing.title}
-          className="aspect-[4/3] bg-background"
-        />
+        <div className="relative aspect-[4/3] bg-background">
+          {listing.imageSrc && (
+            <Image src={listing.imageSrc} alt={listing.title} fill sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 25vw" className="object-cover" />
+          )}
+          <ListingPhoto
+            listingId={listing.id}
+            category={listing.category}
+            title={listing.title}
+            className={`aspect-[4/3] ${listing.imageSrc ? "[&>div]:hidden" : ""}`}
+          />
+        </div>
 
         <div className="space-y-3 p-4">
           <div className="flex flex-wrap items-center gap-2">
