@@ -27,23 +27,23 @@ const categories = [
 export default function Home() {
   return (
     <>
-      <div className="bg-[#064d31] px-4 py-2 text-center text-xs font-bold leading-4 text-white">
+      <div className="payment-safety-strip bg-[#064d31] px-4 py-2 text-center text-xs font-bold leading-4 text-white">
         PAY ON DELIVERY · Never pay before receiving your item
       </div>
       <SiteHeader variant="homepage" />
 
-      <main>
+      <main className="home-presentation">
         {/* Hero */}
         <section className="bg-[#f4f7f5] pb-16 pt-10 sm:pb-20 sm:pt-14 lg:pb-16 lg:pt-16">
           <div className="mx-auto w-full max-w-[1304px] px-4 sm:px-6 lg:px-8">
-            <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1.088fr)_minmax(0,1fr)] lg:gap-[50px]">
+            <div className="home-hero-grid grid items-center gap-12 lg:grid-cols-[minmax(0,1.088fr)_minmax(0,1fr)] lg:gap-[50px]">
               <div className="min-w-0">
                 <p className="mb-6 inline-flex items-center gap-2 rounded-full bg-[#e8faf1] px-3 py-1.5 text-[13px] font-semibold text-[#006b52]">
                   <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#006b52]" />
                   Nigerian scrap marketplace
                 </p>
 
-                <h1 className="text-[42px] font-bold leading-[1.03] tracking-[-0.04em] text-[#15221b] sm:text-6xl lg:text-[clamp(48px,4.4vw,72px)]">
+                <h1 className="home-hero-title text-[42px] font-bold leading-[1.03] tracking-[-0.04em] text-[#15221b] sm:text-6xl lg:text-[clamp(48px,4.4vw,72px)]">
                   <span className="xl:whitespace-nowrap">Buy and sell scrap,</span>{" "}
                   <span className="text-[#087b40] lg:block">simply.</span>
                 </h1>

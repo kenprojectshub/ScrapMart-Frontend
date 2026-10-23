@@ -27,10 +27,10 @@ export function ListingCard({ listing, variant = "default" }: ListingCardProps) 
     }).format(new Date(`${calendarDate}T00:00:00Z`));
 
     return (
-      <article className="overflow-hidden rounded-2xl border border-[#dce4df] bg-white shadow-[0_10px_28px_-14px_rgba(21,34,27,0.18)] transition-shadow hover:shadow-lg">
+      <article className="marketplace-listing-card group overflow-hidden rounded-[22px] border border-[#dce6df] bg-white">
         <Link href={`/listings/${listing.id}`} aria-label={`View ${listing.title}`}
-          className="flex h-full flex-col rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#087b40]">
-          <div className="relative aspect-[4/3] shrink-0 overflow-hidden border-b border-[#dce4df] bg-[linear-gradient(145deg,#edf2ef,#e2ebe5)]">
+          className="flex h-full flex-col rounded-[22px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#087b40]">
+          <div className="marketplace-listing-image relative aspect-[4/3] shrink-0 overflow-hidden border-b border-[#dce4df] bg-[linear-gradient(145deg,#edf2ef,#e2ebe5)]">
             {categoryIllustration && (
               <Image src={categoryIllustration} alt={`${listing.category} category illustration; not a photo of this item`} fill sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 25vw" className="object-cover" />
             )}
@@ -40,20 +40,20 @@ export function ListingCard({ listing, variant = "default" }: ListingCardProps) 
               <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-medium text-[#15221b] shadow-sm peer-has-[img]:hidden">Category illustration · demo listing</span>
             )}
           </div>
-          <div className="flex flex-1 flex-col gap-2 p-4">
+          <div className="flex flex-1 flex-col gap-2.5 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${listing.condition === "Faulty" ? "bg-orange-50 text-orange-800" : listing.condition === "Mixed" ? "bg-slate-100 text-slate-700" : "bg-[#ecfbf5] text-[#006b52]"}`}>
                 <span aria-hidden="true">●</span>{listing.condition}
               </span>
               <time dateTime={calendarDate} className="text-xs text-[#63736c]">{dateLabel}</time>
             </div>
-            <h2 className="text-base font-bold leading-6 text-[#15221b]">{listing.title}</h2>
-            <p className="text-xl font-bold text-[#064d31]">
+            <h2 className="text-[17px] font-bold leading-6 tracking-[-0.02em] text-[#15221b]">{listing.title}</h2>
+            <p className="text-2xl font-bold tracking-[-0.03em] text-[#064d31]">
               ₦{listing.price.toLocaleString("en-NG")}<span className="ml-1 text-sm font-normal text-[#63736c]">/ {listing.unit}</span>
             </p>
             <p className="text-xs leading-5 text-[#63736c]"><span aria-hidden="true">⌖ </span>{listing.location}</p>
             <p className="mb-1 text-xs leading-5 text-[#63736c]">{listing.vendorName} · {listing.quantity}</p>
-            <span className="mt-auto inline-flex min-h-12 items-center justify-center rounded-xl bg-[#087b40] px-4 py-3 text-sm font-medium text-white">View item</span>
+            <span className="listing-view-action mt-auto inline-flex min-h-12 items-center justify-center rounded-xl bg-[#087b40] px-4 py-3 text-sm font-medium text-white">View item</span>
           </div>
         </Link>
       </article>
