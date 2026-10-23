@@ -1,10 +1,10 @@
 
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ListingCard } from "@/components/marketplace/listing-card";
 import { Container } from "@/components/ui/container";
@@ -12,7 +12,11 @@ import { getDemoMarketplaceListings } from "@/lib/data/demo-listing-views";
 import {
   getDemoMarketplaceFilterOptions,
   queryDemoMarketplaceListings,
-  type DemoMarketplaceSort,
+  DEFAULT_DEMO_MARKETPLACE_STATE,
+  parseDemoMarketplaceState,
+  serializeDemoMarketplaceState,
+  paginateDemoMarketplaceListings,
+  type DemoMarketplaceState,
 } from "@/lib/data/demo-marketplace-query";
 
 // Presentation/discovery labels do not extend the canonical filter taxonomy.
@@ -48,7 +52,8 @@ const categoryPresentation: Record<string, { subtitle: string; color: string; ic
 };
 
 const allListings = getDemoMarketplaceListings();
-const { categories, locations, conditions } = getDemoMarketplaceFilterOptions(allListings);
+const filterOptions = getDemoMarketplaceFilterOptions(allListings);
+const { categories, locations, conditions } = filterOptions;
 
 export default function MarketplacePage() {
   return (
@@ -71,46 +76,31 @@ export default function MarketplacePage() {
 
 function MarketplaceFromQuery() {
   const searchParams = useSearchParams();
-  const rawCategory = searchParams.get("category");
-  const initialCategory = categories.find(
-    (category) => category.toLowerCase() === (rawCategory ?? "").trim().toLowerCase(),
-  ) ?? "All";
+  const pathname = usePathname();
+  const state = parseDemoMarketplaceState(searchParams, filterOptions);
+  const {
+    search: searchQuery, category: selectedCategory, location: selectedLocation,
+    condition: selectedCondition, minPrice, maxPrice, sort: sortOption,
+  } = state;
+  const filteredListings = queryDemoMarketplaceListings(allListings, state);
+  const pagination = paginateDemoMarketplaceListings(filteredListings, state.page);
 
-  return (
-    <MarketplaceContent
-      key={rawCategory ?? ""}
-      initialCategory={initialCategory}
-    />
-  );
-}
-
-function MarketplaceContent({ initialCategory }: { initialCategory: string }) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-  const [selectedLocation, setSelectedLocation] = useState("All");
-  const [selectedCondition, setSelectedCondition] = useState("All");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [sortOption, setSortOption] = useState("newest");
-
-  const filteredListings = queryDemoMarketplaceListings(allListings, {
-    search: searchQuery,
-    category: selectedCategory,
-    location: selectedLocation,
-    condition: selectedCondition,
-    minPrice,
-    maxPrice,
-    sort: sortOption as DemoMarketplaceSort,
-  });
+  function updateQuery(change: Partial<DemoMarketplaceState>, history: "push" | "replace" = "push") {
+    // Read the latest URL so rapid inputs cannot overwrite a newer event's state.
+    const current = parseDemoMarketplaceState(new URLSearchParams(window.location.search), filterOptions);
+    const next = { ...current, ...change, page: change.page ?? 1 };
+    next.page = paginateDemoMarketplaceListings(queryDemoMarketplaceListings(allListings, next), next.page).page;
+    const query = serializeDemoMarketplaceState(next);
+    const href = `${pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+    if (href !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+      // Native history integrates with Next.js without a server navigation.
+      if (history === "replace") window.history.replaceState(null, "", href);
+      else window.history.pushState(null, "", href);
+    }
+  }
 
   function clearFilters() {
-    setSearchQuery("");
-    setSelectedCategory("All");
-    setSelectedLocation("All");
-    setSelectedCondition("All");
-    setMinPrice("");
-    setMaxPrice("");
-    setSortOption("newest");
+    updateQuery(DEFAULT_DEMO_MARKETPLACE_STATE);
   }
 
   return (
@@ -136,7 +126,7 @@ function MarketplaceContent({ initialCategory }: { initialCategory: string }) {
               <div className="marketplace-search flex flex-col gap-2 rounded-2xl bg-white p-2 sm:flex-row sm:items-center">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="ml-3 hidden h-5 w-5 shrink-0 text-[#63736c] sm:block"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
                 <input id="listing-search" type="search" value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
+                  onChange={(event) => updateQuery({ search: event.target.value }, "replace")}
                   placeholder="Search engine, copper, battery..."
                   className="min-h-12 min-w-0 flex-1 rounded-xl px-4 text-[#15221b] outline-none placeholder:text-[#63736c] focus-visible:ring-2 focus-visible:ring-[#087b40]" />
                 <button type="submit" className="min-h-12 rounded-xl bg-[#087b40] px-6 py-3 text-sm font-semibold text-white hover:bg-[#066333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087b40]">Search</button>
@@ -213,7 +203,7 @@ function MarketplaceContent({ initialCategory }: { initialCategory: string }) {
               <select
                   id="listing-category"
                   value={selectedCategory}
-                  onChange={(event) => setSelectedCategory(event.target.value)}
+                  onChange={(event) => updateQuery({ category: event.target.value })}
                   className="marketplace-control w-full rounded-xl border border-[#dce6df] bg-white px-4 py-3 text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 >
                   <option value="All">All categories</option>
@@ -230,7 +220,7 @@ function MarketplaceContent({ initialCategory }: { initialCategory: string }) {
               <select
                   id="listing-location"
                   value={selectedLocation}
-                  onChange={(event) => setSelectedLocation(event.target.value)}
+                  onChange={(event) => updateQuery({ location: event.target.value })}
                   className="marketplace-control w-full rounded-xl border border-[#dce6df] bg-white px-4 py-3 text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 >
                   <option value="All">All locations</option>
@@ -247,7 +237,7 @@ function MarketplaceContent({ initialCategory }: { initialCategory: string }) {
               <select
                   id="listing-condition"
                   value={selectedCondition}
-                  onChange={(event) => setSelectedCondition(event.target.value)}
+                  onChange={(event) => updateQuery({ condition: event.target.value })}
                   className="marketplace-control w-full rounded-xl border border-[#dce6df] bg-white px-4 py-3 text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 >
                   <option value="All">All conditions</option>
@@ -267,7 +257,7 @@ function MarketplaceContent({ initialCategory }: { initialCategory: string }) {
                     min="0"
                     step="any"
                     value={minPrice}
-                    onChange={(event) => setMinPrice(event.target.value)}
+                    onChange={(event) => updateQuery({ minPrice: event.target.value }, "replace")}
                     placeholder="Min price"
                     className="marketplace-control w-full rounded-xl border border-[#dce6df] bg-white px-4 py-3 text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   />
@@ -281,7 +271,7 @@ function MarketplaceContent({ initialCategory }: { initialCategory: string }) {
                     min="0"
                     step="any"
                     value={maxPrice}
-                    onChange={(event) => setMaxPrice(event.target.value)}
+                    onChange={(event) => updateQuery({ maxPrice: event.target.value }, "replace")}
                     placeholder="Max price"
                     className="marketplace-control w-full rounded-xl border border-[#dce6df] bg-white px-4 py-3 text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   />
@@ -300,9 +290,8 @@ function MarketplaceContent({ initialCategory }: { initialCategory: string }) {
                   Browse scrap
                 </h2>
 
-                <p className="mt-2 text-sm text-[#63736c]" aria-live="polite">
-                  Demo marketplace · {filteredListings.length}{" "}
-                  {filteredListings.length === 1 ? "listing" : "listings"}
+                <p className="mt-2 text-sm text-[#63736c]">
+                  Demo marketplace · {pagination.total === 0 ? "0 listings" : `${pagination.start}–${pagination.end} of ${pagination.total} ${pagination.total === 1 ? "listing" : "listings"}`}
                 </p>
               </div>
 
@@ -317,7 +306,7 @@ function MarketplaceContent({ initialCategory }: { initialCategory: string }) {
                 <select
                   id="listing-sort"
                   value={sortOption}
-                  onChange={(event) => setSortOption(event.target.value)}
+                  onChange={(event) => updateQuery({ sort: event.target.value as DemoMarketplaceState["sort"] })}
                   className="marketplace-control w-full rounded-xl border border-[#dce6df] bg-white px-4 py-3 text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 >
                   <option value="newest">Newest first</option>
@@ -329,7 +318,7 @@ function MarketplaceContent({ initialCategory }: { initialCategory: string }) {
 
             {filteredListings.length > 0 ? (
               <div className="marketplace-card-grid grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {filteredListings.slice(0, 4).map((listing) => (
+                {pagination.items.map((listing) => (
                   <ListingCard key={listing.id} listing={listing} variant="marketplace" />
                 ))}
               </div>
@@ -353,6 +342,17 @@ function MarketplaceContent({ initialCategory }: { initialCategory: string }) {
                 </button>
               </div>
             )}
+            {pagination.pageCount > 0 && (
+              <nav aria-label="Marketplace pagination" className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <button type="button" disabled={pagination.page === 1}
+                  onClick={() => updateQuery({ page: pagination.page - 1 })}
+                  className="detail-action detail-action-secondary disabled:cursor-not-allowed disabled:opacity-50">Previous</button>
+                <span aria-current="page" aria-live="polite" aria-atomic="true" className="text-sm text-[#63736c]">Page {pagination.page} of {pagination.pageCount}</span>
+                <button type="button" disabled={pagination.page === pagination.pageCount}
+                  onClick={() => updateQuery({ page: pagination.page + 1 })}
+                  className="detail-action detail-action-secondary disabled:cursor-not-allowed disabled:opacity-50">Next</button>
+              </nav>
+            )}
           </section>
 
           <aside aria-labelledby="payment-safety-title" className="mt-10 flex flex-col gap-5 rounded-[24px] border border-amber-300 bg-[#fffbeb] p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -365,17 +365,6 @@ function MarketplaceContent({ initialCategory }: { initialCategory: string }) {
             </div>
             <Link href="/how-it-works" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl border border-[#dce4df] bg-white px-5 py-3 text-sm font-medium text-[#15221b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087b40]">Safety tips</Link>
           </aside>
-
-          {filteredListings.length > 4 && (
-            <section aria-labelledby="more-materials-title" className="mt-10">
-              <h2 id="more-materials-title" className="mb-5 text-2xl font-bold tracking-tight text-[#15221b]">More materials</h2>
-              <div className="marketplace-card-grid grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {filteredListings.slice(4).map((listing) => (
-                  <ListingCard key={listing.id} listing={listing} variant="marketplace" />
-                ))}
-              </div>
-            </section>
-          )}
         </Container>
       </main>
     </>
