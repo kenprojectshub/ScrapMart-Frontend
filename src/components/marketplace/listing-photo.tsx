@@ -24,7 +24,12 @@ function getCategoryEmoji(category: string) {
   }
 }
 
-export function ListingPhoto({
+export function ListingPhoto(props: ListingPhotoProps) {
+  // Each listing owns its photo state and effect lifetime, including A → B → A.
+  return <ListingPhotoForListing key={props.listingId} {...props} />;
+}
+
+function ListingPhotoForListing({
   listingId,
   category,
   title,
