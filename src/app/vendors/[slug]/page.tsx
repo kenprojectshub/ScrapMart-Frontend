@@ -31,26 +31,27 @@ export default async function VendorProfilePage({
     <>
       <SiteHeader />
 
-      <main className="min-h-screen bg-background py-8 sm:py-12">
+      <main className="public-vendor-page min-h-screen py-7 sm:py-9">
         <Container>
           <Link
             href="/marketplace"
-            className="mb-6 inline-block text-sm font-medium text-primary hover:underline"
+            className="detail-back-link"
           >
             ← Back to marketplace
           </Link>
 
-          <section className="rounded-2xl border border-border bg-white p-6 sm:p-8">
+          <section className="detail-panel vendor-profile-header">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
               <div
-                className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-background text-3xl"
+                className="vendor-profile-icon"
                 aria-hidden="true"
               >
-                🏪
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M3 10h18l-2-6H5l-2 6ZM5 10v11h14V10M9 21v-7h6v7M3 10c0 3 4 3 4 0 0 3 5 3 5 0 0 3 5 3 5 0 0 3 4 3 4 0" /></svg>
               </div>
 
-              <div className="flex-1">
-                <h1 className="text-2xl font-bold text-text">
+              <div className="min-w-0 flex-1">
+                <p className="detail-eyebrow">Vendor in the demo marketplace</p>
+                <h1 className="detail-title mt-2">
                   {vendor.vendorName}
                 </h1>
 
@@ -59,7 +60,7 @@ export default async function VendorProfilePage({
                 </div>
 
                 <p className="mt-3 text-sm text-muted">
-                  📍 {vendor.location}
+                  {vendor.location}
                 </p>
 
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
@@ -69,7 +70,7 @@ export default async function VendorProfilePage({
                 <div className="mt-5 flex flex-wrap gap-3">
                   <Link
                     href={`/listings/${vendor.contactListingId}`}
-                    className="rounded-lg bg-primary px-4 py-3 text-center text-sm font-semibold text-white hover:opacity-90"
+                    className="detail-action detail-action-primary"
                   >
                     Contact vendor
                   </Link>
@@ -78,7 +79,7 @@ export default async function VendorProfilePage({
                     href={mapUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="rounded-lg border border-border px-4 py-3 text-center text-sm font-semibold text-text hover:bg-background"
+                    className="detail-action detail-action-secondary"
                   >
                     View area on map
                   </a>
@@ -87,22 +88,22 @@ export default async function VendorProfilePage({
             </div>
           </section>
 
-          <section className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-border bg-white p-5">
+          <section className="vendor-profile-summary mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="detail-panel p-5">
               <p className="text-sm text-muted">Listings in demo</p>
               <p className="mt-2 text-2xl font-bold text-text">
                 {activeListings}
               </p>
             </div>
 
-            <div className="rounded-xl border border-border bg-white p-5">
+            <div className="detail-panel p-5">
               <p className="text-sm text-muted">Verification</p>
               <p className="mt-2 text-lg font-bold text-text">
                 Not connected
               </p>
             </div>
 
-            <div className="rounded-xl border border-border bg-white p-5">
+            <div className="detail-panel p-5">
               <p className="text-sm text-muted">Rating / completed sales</p>
               <p className="mt-2 text-lg font-bold text-text">
                 Not available yet
@@ -113,8 +114,9 @@ export default async function VendorProfilePage({
             </div>
           </section>
 
-          <section className="mt-10">
-            <h2 className="text-xl font-bold text-text">
+          <section className="vendor-profile-listings mt-9">
+            <p className="detail-eyebrow">Explore materials</p>
+            <h2 className="detail-section-title mt-2">
               Listings from {vendor.vendorName}
             </h2>
 
@@ -122,9 +124,9 @@ export default async function VendorProfilePage({
               Browse the items this vendor has listed in the demo marketplace.
             </p>
 
-            <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="vendor-profile-listing-grid mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {vendorListings.map((listing) => (
-                <ListingCard key={listing.id} listing={listing} />
+                <ListingCard key={listing.id} listing={listing} variant="marketplace" />
               ))}
             </div>
           </section>

@@ -28,10 +28,11 @@ export function ContactVendorForm({
   }
 
   return (
-    <div className="rounded-2xl border border-border bg-white p-5">
-      <h2 className="text-lg font-semibold text-text">Contact vendor</h2>
+    <div className="detail-panel contact-vendor-panel">
+      <p className="detail-eyebrow">Enquiry demo</p>
+      <h2 className="detail-section-title">Contact vendor</h2>
 
-      <p className="mt-2 text-sm leading-6 text-muted">
+      <p id="vendor-message-help" className="detail-muted mt-3 leading-6">
         Ask about availability, quantity, material condition, or collection.
       </p>
 
@@ -46,6 +47,7 @@ export function ContactVendorForm({
         <textarea
           id="vendor-message"
           rows={5}
+          aria-describedby="vendor-message-help vendor-message-prototype"
           required
           maxLength={1000}
           value={message}
@@ -53,12 +55,12 @@ export function ContactVendorForm({
             setMessage(event.target.value);
             setSubmitted(false);
           }}
-          className="w-full rounded-lg border border-border bg-white px-3 py-3 text-sm text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+          className="contact-vendor-textarea"
         />
 
         <button
           type="submit"
-          className="w-full rounded-lg bg-primary px-4 py-3 font-semibold text-white transition hover:opacity-90"
+          className="detail-action detail-action-primary w-full"
         >
           Send message
         </button>
@@ -67,14 +69,14 @@ export function ContactVendorForm({
       {submitted && (
         <p
           role="status"
-          className="mt-4 rounded-lg border border-border bg-background p-3 text-sm text-text"
+          className="contact-demo-feedback"
         >
           Demo interaction completed. No message has been sent to {vendorName};
           backend messaging integration is still required.
         </p>
       )}
 
-      <p className="mt-3 text-xs leading-5 text-muted">
+      <p id="vendor-message-prototype" className="contact-prototype-note">
         Prototype only: messages are not saved or delivered to a real vendor.
       </p>
     </div>
