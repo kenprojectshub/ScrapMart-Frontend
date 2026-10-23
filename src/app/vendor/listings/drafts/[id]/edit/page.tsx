@@ -72,31 +72,33 @@ function DraftEditor({ id }: { id: string }) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <Link href="/vendor/dashboard" className="text-sm font-medium text-primary hover:underline">← Back to dashboard</Link>
-        <h1 className="mt-5 text-3xl font-bold tracking-tight text-text">Edit browser-demo draft</h1>
-        <p className="mt-2 leading-6 text-muted">This draft is saved only in this browser and is not published to the public marketplace.</p>
+      <main className="vendor-workspace vendor-authoring-page">
+        <div className="vendor-authoring-container">
+        <Link href="/vendor/dashboard" className="vendor-back-link">← Back to dashboard</Link>
+        <p className="vendor-eyebrow mt-5">Vendor workspace · Draft editor</p>
+        <h1 className="vendor-page-title">Edit browser-demo draft</h1>
+        <p className="mt-2 leading-6 text-muted">This draft is saved only in this browser and is not published to the public marketplace. Incomplete values are allowed.</p>
         {lookup === null ? (
-          <p role="status" className="mt-8 text-muted">Loading demo draft…</p>
+          <p role="status" className="vendor-state-panel vendor-editor-state">Loading demo draft…</p>
         ) : lookup.status === "found" ? (
           <VendorListingForm key={formGeneration} mode="draft-edit" initialValues={lookup.draft.values}
             savedPhotoName={lookup.draft.photoName} onSaveDraft={handleSave}
             onValuesChange={() => setSaveState((current) => current === "saved" ? "idle" : current)}
             submissionFeedback={
               <>
-                <p role="status" aria-live="polite" aria-atomic="true" className={saveState === "saved" ? "rounded-lg border border-border bg-surface p-3 text-sm text-text" : "sr-only"}>
+                <p role="status" aria-live="polite" aria-atomic="true" className={saveState === "saved" ? "vendor-feedback vendor-feedback-success" : "sr-only"}>
                   {saveState === "saved" ? "Draft changes saved in this browser. Not published." : ""}
                 </p>
                 {saveState === "conflict" && (
                   <button type="button" onClick={reloadSavedDraft}
-                    className="rounded-md border border-border px-4 py-2 font-medium text-text hover:bg-background">
+                    className="vendor-action vendor-action-secondary">
                     Reload saved draft
                   </button>
                 )}
               </>
             } />
         ) : (
-          <section className="mt-8 rounded-xl border border-border bg-surface p-6">
+          <section className="vendor-state-panel vendor-editor-state">
             <h2 className="text-xl font-semibold text-text">
               {lookup.status === "not-found" ? "Draft not found" : lookup.reason === "corrupt-data" ? "Saved demo drafts could not be read" : "Browser draft storage is unavailable"}
             </h2>
@@ -107,9 +109,10 @@ function DraftEditor({ id }: { id: string }) {
                   ? "The saved draft data is invalid. It has not been changed."
                   : "Draft storage could not be accessed. Try again when browser storage is available."}
             </p>
-            <button type="button" onClick={loadDraft} className="mt-4 rounded-md border border-border px-4 py-2 font-medium text-text hover:bg-background">Try again</button>
+            <button type="button" onClick={loadDraft} className="vendor-action vendor-action-secondary mt-4">Try again</button>
           </section>
         )}
+        </div>
       </main>
     </>
   );

@@ -116,85 +116,36 @@ export default function VendorDashboardPage() {
     <>
       <SiteHeader />
 
-      <main className="mx-auto max-w-screen-xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <main className="vendor-workspace">
+        <div className="vendor-workspace-container">
+        <header className="vendor-workspace-intro">
           <div>
-            <p className="text-sm font-medium text-primary">
-              SELLER WORKSPACE
-            </p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-text">
-              Vendor dashboard
-            </h1>
-            <p className="mt-2 text-muted">
-              Manage your shop and the scrap materials you offer.
-            </p>
+            <p className="vendor-eyebrow">Vendor workspace</p>
+            <h1>Vendor dashboard</h1>
+            <p>Prepare your materials and manage your work in this browser.</p>
           </div>
-
-          <Link
-            href="/vendor/listings/new"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-5 py-3 font-medium text-white transition-colors hover:bg-primary-hover"
-          >
-            + Create listing
+          <Link href="/vendor/listings/new" className="vendor-action vendor-action-primary">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 5v14M5 12h14" /></svg>
+            Create listing
           </Link>
-        </div>
-
-        <section
-          aria-label="Shop verification status"
-          className="mt-8 rounded-xl border border-amber-300 bg-amber-50 p-5"
-        >
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="font-semibold text-amber-950">
-                Vendor verification required
-              </h2>
-              <p className="mt-1 text-sm leading-6 text-amber-900">
-                Identity verification is not connected in this prototype.
-                This demo status does not represent a real verification check.
-              </p>
-            </div>
-            <span className="w-fit rounded-full border border-amber-300 px-3 py-1 text-xs font-semibold text-amber-900">
-              Not verified
-            </span>
-          </div>
+        </header>
+        <p className="vendor-browser-note">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3" y="4" width="18" height="14" rx="2" /><path d="M8 21h8M12 18v3" /></svg>
+          Browser-only prototype · Drafts and demo listings are saved locally, not published to the public marketplace.
+        </p>
+        <section aria-label="Shop verification status" className="vendor-verification-note">
+          <span className="vendor-workspace-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6l8-3Z" /><path d="M12 8v5M12 16h.01" /></svg></span>
+          <div><h2>Verification not connected</h2><p>Government-ID verification requires manual review before real publication. This prototype does not represent a real verification check or an ID submission.</p></div>
+          <span className="vendor-status-badge">Not verified · Prototype</span>
         </section>
 
-        <section
-          aria-label="Shop overview"
-          className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          <div className="rounded-xl border border-border bg-surface p-5">
-            <p className="text-sm text-muted">Your demo listings</p>
-            <p className="mt-2 text-3xl font-bold text-text">
-              {readResult?.status === "success" ? listings.length : "—"}
-            </p>
-            <p className="mt-1 text-sm text-muted">
-              Saved in this browser
-            </p>
-          </div>
+        <VendorDraftsSection />
 
-          <div className="rounded-xl border border-border bg-surface p-5">
-            <p className="text-sm text-muted">Shop location</p>
-            <p className="mt-2 text-xl font-bold text-text">Lagos, Nigeria</p>
-            <p className="mt-1 text-sm text-muted">
-              Example location; shop profile is not connected
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-border bg-surface p-5">
-            <p className="text-sm text-muted">Orders</p>
-            <p className="mt-2 text-3xl font-bold text-text">0</p>
-            <p className="mt-1 text-sm text-muted">
-              Order data is not connected yet
-            </p>
-          </div>
-        </section>
-
-        <section className="mt-10">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <section className="vendor-workspace-section" aria-labelledby="demo-listings-title">
+          <div className="vendor-section-heading">
             <div>
-              <h2 className="text-xl font-bold text-text">
-                Your demo listings
-              </h2>
+              <p className="vendor-eyebrow">Saved materials</p>
+              <h2 id="demo-listings-title" className="vendor-section-title">Your demo listings <span className="vendor-count">{readResult?.status === "success" ? listings.length : "—"}</span></h2>
               <p className="mt-1 text-sm text-muted">
                 Listings created here are stored only in this browser and are not published to the public marketplace.
               </p>
@@ -202,7 +153,7 @@ export default function VendorDashboardPage() {
 
             <Link
               href="/vendor/listings/new"
-              className="text-sm font-semibold text-primary hover:underline"
+              className="vendor-action vendor-action-secondary"
             >
               Add a material
             </Link>
@@ -211,19 +162,19 @@ export default function VendorDashboardPage() {
           {removalFeedback && (
             <p
               role={removalFeedback.error ? "alert" : "status"}
-              className="mt-4 rounded-lg border border-border bg-surface p-3 text-sm text-text"
+              className="vendor-feedback mt-4"
             >
               {removalFeedback.message}
             </p>
           )}
 
-          <div className="mt-4 overflow-hidden rounded-xl border border-border">
+          <div className="vendor-records-panel">
             {readResult === null ? (
-              <p className="p-5 text-sm text-muted">
+              <p role="status" className="vendor-state-panel">
                 Loading your demo listings...
               </p>
             ) : readResult.status === "error" ? (
-              <div className="p-6 text-center">
+              <div className="vendor-state-panel">
                 <h3 className="font-semibold text-text">
                   {readResult.reason === "corrupt-data"
                     ? "Saved demo listings could not be read"
@@ -237,13 +188,13 @@ export default function VendorDashboardPage() {
                 <button
                   type="button"
                   onClick={refreshListings}
-                  className="mt-4 rounded-md border border-border px-4 py-2 font-medium text-text hover:bg-background"
+                  className="vendor-action vendor-action-secondary mt-4"
                 >
                   Try again
                 </button>
               </div>
             ) : listings.length === 0 ? (
-              <div className="p-6 text-center">
+              <div className="vendor-state-panel">
                 <h3 className="font-semibold text-text">
                   No demo listings created yet
                 </h3>
@@ -252,7 +203,7 @@ export default function VendorDashboardPage() {
                 </p>
                 <Link
                   href="/vendor/listings/new"
-                  className="mt-4 inline-flex rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover"
+                  className="vendor-action vendor-action-primary mt-4"
                 >
                   Create your first listing
                 </Link>
@@ -261,7 +212,7 @@ export default function VendorDashboardPage() {
               listings.map((listing) => (
                 <article
                   key={listing.id}
-                  className="flex flex-col justify-between gap-4 border-b border-border p-4 last:border-b-0 sm:flex-row sm:items-center"
+                  className="vendor-listing-record"
                 >
                   <div className="min-w-0">
                     <h3 className="font-semibold text-text">
@@ -272,10 +223,10 @@ export default function VendorDashboardPage() {
                       {listing.quantity.toLocaleString("en-NG")} {listing.unit}
                     </p>
                     <p className="mt-1 text-sm text-muted">
-                      📍 {listing.location}
+                      <svg aria-hidden="true" className="vendor-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" /><circle cx="12" cy="10" r="2" /></svg> {listing.location}
                     </p>
                     {listing.photoName && (
-                      <p className="mt-1 truncate text-xs text-muted">
+                      <p className="mt-1 break-words text-xs text-muted">
                         Selected photo: {listing.photoName}
                       </p>
                     )}
@@ -290,7 +241,7 @@ export default function VendorDashboardPage() {
                       onClick={() => handleDelete(listing.id, listing.title)}
                       disabled={removingIds.includes(listing.id)}
                       aria-busy={removingIds.includes(listing.id)}
-                      className="rounded-md border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="vendor-action vendor-action-remove"
                     >
                       {removingIds.includes(listing.id) ? "Removing..." : "Remove"}
                     </button>
@@ -301,9 +252,11 @@ export default function VendorDashboardPage() {
           </div>
         </section>
 
-        <VendorDraftsSection />
-
-        <section className="mt-8">
+        <aside className="vendor-context-panel" aria-label="Unconnected workspace information">
+          <div><p className="vendor-eyebrow">Orders</p><h2>Not connected</h2><p>Operational order data is not available in this prototype.</p></div>
+          <div><p className="vendor-eyebrow">Example shop location</p><h2>Lagos, Nigeria</h2><p>Example location; shop profile is not connected.</p></div>
+        </aside>
+        <section className="vendor-examples-section">
           <h2 className="text-xl font-bold text-text">
             Example marketplace listings
           </h2>
@@ -311,11 +264,11 @@ export default function VendorDashboardPage() {
             These are illustrative examples, not listings owned by your shop.
           </p>
 
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="vendor-example-grid">
             {sampleListings.map((listing) => (
               <div
                 key={listing.title}
-                className="rounded-xl border border-border bg-surface p-5"
+                className="vendor-example-card"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -338,7 +291,7 @@ export default function VendorDashboardPage() {
           </div>
         </section>
 
-        <section className="mt-8 rounded-xl border border-border bg-surface p-5">
+        <section className="vendor-safety-panel">
           <h2 className="font-semibold text-text">Selling safely</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
             <li>Keep your listing descriptions and prices accurate.</li>
@@ -347,6 +300,7 @@ export default function VendorDashboardPage() {
             <li>Never claim verification until it has actually been completed.</li>
           </ul>
         </section>
+        </div>
       </main>
     </>
   );
@@ -430,37 +384,38 @@ function VendorDraftsSection() {
   ] as const;
 
   return (
-    <section aria-labelledby="demo-drafts-title" className="mt-10">
-      <h2 id="demo-drafts-title" className="text-xl font-bold text-text">Browser-demo drafts</h2>
+    <section aria-labelledby="demo-drafts-title" className="vendor-workspace-section vendor-drafts-section">
+      <p className="vendor-eyebrow">Continue your work</p>
+      <h2 id="demo-drafts-title" className="vendor-section-title">Browser-demo drafts</h2>
       <p className="mt-1 text-sm text-muted">
         Drafts are saved only in this browser and are not published.
       </p>
       <p className="mt-3 text-sm text-muted">
-        Your demo drafts: <span className="font-semibold text-text">{readResult?.status === "success" ? drafts.length : "—"}</span>
+        Your demo drafts: <span className="vendor-count">{readResult?.status === "success" ? drafts.length : "—"}</span>
       </p>
       {feedback && (
-        <p role={feedback.error ? "alert" : "status"} className="mt-4 rounded-lg border border-border bg-surface p-3 text-sm text-text">
+        <p role={feedback.error ? "alert" : "status"} className="vendor-feedback mt-4">
           {feedback.message}
         </p>
       )}
-      <div className="mt-4 overflow-hidden rounded-xl border border-border">
+      <div className="vendor-records-panel">
         {readResult === null ? (
           <p role="status" className="p-5 text-sm text-muted">Loading your demo drafts...</p>
         ) : readResult.status === "error" ? (
-          <div className="p-6 text-center">
+          <div className="vendor-state-panel">
             <h3 className="font-semibold text-text">{readResult.reason === "corrupt-data" ? "Saved demo drafts could not be read" : "Browser draft storage is unavailable"}</h3>
             <p role="alert" className="mt-2 text-sm text-muted">
               {readResult.reason === "corrupt-data"
                 ? "The saved draft data in this browser is invalid. It has not been changed."
                 : "Your saved demo drafts could not be accessed. Try again when browser storage is available."}
             </p>
-            <button type="button" onClick={refreshDrafts} className="mt-4 rounded-md border border-border px-4 py-2 font-medium text-text hover:bg-background">Try again</button>
+            <button type="button" onClick={refreshDrafts} className="vendor-action vendor-action-secondary mt-4">Try again</button>
           </div>
         ) : drafts.length === 0 ? (
-          <p className="p-6 text-center text-sm text-muted">No demo drafts saved yet.</p>
+          <p className="vendor-state-panel text-sm text-muted">No demo drafts saved yet.</p>
         ) : drafts.map((draft) => (
-          <article key={draft.id} className="space-y-3 border-b border-border p-4 last:border-b-0">
-            <span className="inline-flex rounded-full bg-background px-3 py-1 text-xs text-muted">Draft · Browser only</span>
+          <article key={draft.id} className="vendor-draft-record space-y-3">
+            <span className="vendor-status-badge">Draft · Browser only</span>
             <h3 className="break-words font-semibold text-text">{draft.values.title.trim() ? draft.values.title : "Untitled draft"}</h3>
             <p className="text-xs text-muted">Created: <time dateTime={draft.createdAt}>{draft.createdAt.slice(0, 10)}</time></p>
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -473,12 +428,12 @@ function VendorDraftsSection() {
             </dl>
             {draft.photoName && <p className="break-words text-xs text-muted">Selected photo: {draft.photoName}</p>}
             <Link href={`/vendor/listings/drafts/${encodeURIComponent(draft.id)}/edit`}
-              className="mr-3 inline-flex rounded-md border border-border px-3 py-2 text-sm font-medium text-primary hover:bg-background">
+              className="vendor-action vendor-action-secondary mr-3">
               Continue editing
             </Link>
             <button type="button" onClick={() => handleRemove(draft.id, draft.values.title.trim() || "Untitled draft")}
               disabled={removingIds.includes(draft.id)} aria-busy={removingIds.includes(draft.id)}
-              className="rounded-md border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">
+              className="vendor-action vendor-action-remove">
               {removingIds.includes(draft.id) ? "Removing..." : "Remove"}
             </button>
           </article>

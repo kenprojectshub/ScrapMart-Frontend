@@ -104,32 +104,30 @@ export default function NewVendorListingPage() {
     <>
       <SiteHeader />
 
-      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <main className="vendor-workspace vendor-authoring-page">
+        <div className="vendor-authoring-container">
         <Link
           href="/vendor/dashboard"
-          className="text-sm font-medium text-primary hover:underline"
+          className="vendor-back-link"
         >
           ← Back to dashboard
         </Link>
 
         <div className="mt-5">
-          <p className="text-sm font-medium text-primary">VENDOR WORKSPACE</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-text">
+          <p className="vendor-eyebrow">VENDOR WORKSPACE</p>
+          <h1 className="vendor-page-title">
             Create a scrap listing
           </h1>
           <p className="mt-2 leading-6 text-muted">
-            Give buyers the information they need to understand your material
-            and contact you.
+            Prepare your material information. Drafts and demo listings are saved only in this browser and are not published.
           </p>
         </div>
 
         {submitted ? (
           <section
-            className="mt-8 rounded-xl border border-border bg-surface p-6"
+            className="vendor-state-panel vendor-editor-state"
           >
-            <div className="text-3xl" aria-hidden="true">
-              ✓
-            </div>
+            <span className="vendor-workspace-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg></span>
             <h2 ref={successHeading} tabIndex={-1} aria-describedby="vendor-listing-success-message" className="mt-3 text-xl font-bold text-text">
               {submitted === "draft" ? "Demo draft saved" : "Demo listing saved"}
             </h2>
@@ -148,13 +146,13 @@ export default function NewVendorListingPage() {
                 onClick={() => {
                   setSubmitted(null);
                 }}
-                className="rounded-md bg-primary px-4 py-2 font-medium text-white transition-colors hover:bg-primary-hover"
+                className="vendor-action vendor-action-primary"
               >
                 Create another listing
               </button>
               <Link
                 href="/vendor/dashboard"
-                className="inline-flex items-center rounded-md border border-border px-4 py-2 font-medium text-text hover:bg-background"
+                className="vendor-action vendor-action-secondary"
               >
                 View dashboard
               </Link>
@@ -163,6 +161,7 @@ export default function NewVendorListingPage() {
         ) : (
           <VendorListingForm onSubmit={handleCreate} onSaveDraft={handleSaveDraft} />
         )}
+        </div>
       </main>
     </>
   );

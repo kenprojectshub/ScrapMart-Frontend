@@ -148,8 +148,13 @@ export function VendorListingForm(props: VendorListingFormProps) {
       onChange={handleValuesChange}
       aria-busy={isSaving}
       noValidate={isDraftEdit || undefined}
-      className="mt-8 space-y-6 rounded-xl border border-border bg-surface p-5 sm:p-7"
+      className="vendor-listing-form"
     >
+      <p className="vendor-form-introduction">{isDraftEdit
+        ? "Incomplete work is welcome. Field markers relate to a complete demo listing; they do not prevent saving this draft."
+        : "Fields marked * are needed for Save demo listing. Save draft can preserve incomplete work."}</p>
+      <fieldset className="vendor-form-section">
+        <legend><span>01</span> Listing information</legend>
       <div>
         <label
           htmlFor="vendorName"
@@ -273,6 +278,9 @@ export function VendorListingForm(props: VendorListingFormProps) {
         />
       </div>
 
+      </fieldset>
+      <fieldset className="vendor-form-section">
+        <legend><span>02</span> Price &amp; quantity</legend>
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label
@@ -323,7 +331,7 @@ export function VendorListingForm(props: VendorListingFormProps) {
         </div>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div>
         <div>
           <label
             htmlFor="quantity"
@@ -347,6 +355,11 @@ export function VendorListingForm(props: VendorListingFormProps) {
           />
         </div>
 
+      </div>
+      </fieldset>
+      <fieldset className="vendor-form-section">
+        <legend><span>03</span> Location</legend>
+      <div>
         <div>
           <label
             htmlFor="location"
@@ -369,6 +382,9 @@ export function VendorListingForm(props: VendorListingFormProps) {
         </div>
       </div>
 
+      </fieldset>
+      <fieldset className="vendor-form-section vendor-photo-section">
+        <legend><span>04</span> Material photo</legend>
       {props.mode === "draft-edit" ? (
         <div className="rounded-lg border border-border bg-background p-4 text-sm text-muted">
           {props.savedPhotoName ? (
@@ -415,7 +431,10 @@ export function VendorListingForm(props: VendorListingFormProps) {
         </div>
       )}
 
-      <div className="rounded-lg border border-border bg-background p-4">
+      </fieldset>
+      <fieldset className="vendor-form-section vendor-save-section">
+        <legend><span>05</span> Save your work</legend>
+      <div className="vendor-payment-note">
         <p className="text-sm font-semibold text-text">Payment policy</p>
         <p className="mt-1 text-sm leading-6 text-muted">
           ScrapMart&apos;s MVP uses pay-on-delivery. Do not request
@@ -424,7 +443,7 @@ export function VendorListingForm(props: VendorListingFormProps) {
       </div>
 
       <p className="text-xs leading-5 text-muted">
-        {isDraftEdit ? "Draft fields may be incomplete. Changes are saved only in this browser and are not published." : "* Required fields. Listings are saved only in this browser until backend integration is implemented."}
+        {isDraftEdit ? "Draft fields may be incomplete. Changes are saved only in this browser and are not published." : "* Required for Save demo listing. Drafts may be incomplete. All work is saved only in this browser and is not published."}
       </p>
 
       {!isDraftEdit && <p className="text-xs leading-5 text-muted">
@@ -433,7 +452,7 @@ export function VendorListingForm(props: VendorListingFormProps) {
 
       <div className="space-y-3">
         {(errorMessage || Object.keys(fieldErrors).length > 0) && (
-          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div role="alert" className="vendor-feedback vendor-feedback-error">
             {errorMessage && <p>{errorMessage}</p>}
             {Object.entries(fieldErrors).map(([field, message]) => (
               <p key={field} id={`${feedbackId}-${field}-error`}>{message}</p>
@@ -443,9 +462,10 @@ export function VendorListingForm(props: VendorListingFormProps) {
         {props.submissionFeedback}
       </div>
 
+      <div className="vendor-submit-actions">
       {isDraftEdit ? (
         <button type="submit" formNoValidate disabled={isSaving}
-          className="inline-flex w-full items-center justify-center rounded-md bg-primary px-5 py-3 font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+          className="vendor-action vendor-action-primary">
           {isSaving ? "Saving draft changes..." : "Save draft changes"}
         </button>
       ) : (
@@ -453,7 +473,7 @@ export function VendorListingForm(props: VendorListingFormProps) {
           <button
             type="submit"
             disabled={isSaving}
-            className="inline-flex w-full items-center justify-center rounded-md bg-primary px-5 py-3 font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+            className="vendor-action vendor-action-primary"
           >
             {isSaving && saveIntent === "complete" ? "Saving listing..." : "Save demo listing"}
           </button>
@@ -462,12 +482,14 @@ export function VendorListingForm(props: VendorListingFormProps) {
             formNoValidate
             data-save-intent="draft"
             disabled={isSaving}
-            className="inline-flex w-full items-center justify-center rounded-md border border-border px-5 py-3 font-semibold text-text hover:bg-background disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+            className="vendor-action vendor-action-secondary"
           >
             {isSaving && saveIntent === "draft" ? "Saving draft..." : "Save draft"}
           </button>
         </>
       )}
+      </div>
+      </fieldset>
     </form>
   );
 }
