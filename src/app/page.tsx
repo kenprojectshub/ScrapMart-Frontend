@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { HeroSlideshow } from "@/components/home/hero-slideshow";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Container } from "@/components/ui/container";
 
@@ -45,9 +46,7 @@ export default function Home() {
               <Link href="/how-it-works" className="home-explainer-link">See how ScrapMart works <span aria-hidden="true">↗</span></Link>
             </div>
             <div className="home-entry-photo">
-              {/* Static local imagery; the moving-video hero remains deferred. */}
-              <Image src="/images/hero-plastics.jpg" alt="Plastic materials collected for recycling in Lagos" fill preload
-                sizes="(min-width: 1280px) 42vw, (min-width: 900px) 48vw, 100vw" className="object-cover" />
+              <HeroSlideshow />
               <div className="home-photo-note">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M6 18C3 7 12 3 21 3c0 9-4 18-15 15Zm0 0 9-9M3 21l3-3" /></svg>
                 <div><p>Materials with a future.</p><span>A new purpose starts here.</span></div>
