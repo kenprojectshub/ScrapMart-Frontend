@@ -31,7 +31,7 @@ const categories = [
 const categoryArtwork: Record<string, { image?: string; icon: string; color: string }> = {
   Metals: { image: "/images/category-metals.jpg", color: "#00894c", icon: "m3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5" },
   Plastics: { image: "/images/category-plastics.jpg", color: "#2b9296", icon: "M10 2h4v4l3 4v11H7V10l3-4V2ZM9 13h6M9 16h6" },
-  Paper: { color: "#9a7a47", icon: "M4 3h12l4 4v14H4V3Zm12 0v5h4M8 12h8M8 16h8" },
+  Paper: { image: "/images/category-paper.jpg", color: "#9a7a47", icon: "M4 3h12l4 4v14H4V3Zm12 0v5h4M8 12h8M8 16h8" },
   Electronics: { image: "/images/category-electronics.jpg", color: "#477aaf", icon: "M4 3h16v12H4zM9 15v5M15 15v5M6 21h12M8 7h8M8 11h4" },
 };
 
