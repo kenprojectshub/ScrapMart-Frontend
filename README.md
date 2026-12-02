@@ -25,6 +25,17 @@ The frontend currently provides marketplace pages, user interfaces and prototype
 - **Informational pages:** Buyer guidelines, seller guidelines, prohibited items and platform information.
 - **Responsive design:** Interfaces developed for different screen sizes.
 
+## Application Screenshots
+
+### Homepage
+![ScrapMart homepage](public/images/screenshots/scrapmart-homepage.png)
+
+### Marketplace
+![ScrapMart marketplace](public/images/screenshots/scrapmart-marketplace.png)
+
+### Listing Details
+![ScrapMart listing details](public/images/screenshots/scrapmart-listing-details.png)
+
 ## Technology Stack
 
 | Technology | Purpose |
